@@ -42,7 +42,7 @@ function sgDocHtml(rec, sigs, lhUrl) {
   if (rec && rec.kind === 'eval') return sgeDocHtml(rec, sigs, lhUrl);
   if (rec && rec.kind === 'min') return mnDocHtml(rec, sigs, lhUrl);
   if (rec && rec.kind === 'stf') return stfDocHtml(rec, sigs, lhUrl);
-  if (rec && rec.kind === 'tv') return tvDocHtml(rec._tv || rec, sigs, lhUrl);   // استمارات الإشراف التربوي (tarbawi-print.js)
+  if (rec && rec.kind === 'tv') return tvDocHtml(rec._tv || rec, sigs, lhUrl, rec.tview);   // استمارات الإشراف التربوي (tarbawi-print.js)
   sigs = sigs || {};
   const d = rec.data || {};
   const per = String(rec.period || '');

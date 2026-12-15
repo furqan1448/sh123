@@ -529,6 +529,7 @@ function evAfterSave(p, res, editing) {
   cacheSet('evals', evRows);
   evFillTeacherList(); evRender();
   evLoadList(true);
+  if (p.send === 'نعم' && typeof tvAutoSend === 'function') tvAutoSend(row, p);   // إرسال الملاحظات والتوصيات للمعلمة دون الدرجات
 }
 
 let evLoading = false;
@@ -616,6 +617,7 @@ function sendWire(p) {
   };
   const render = r => {
     who.textContent = r.found ? '✓ المعلمة: ' + r.name : '✗ لا توجد معلمة بهذا الرقم في السجل';
+    if (tid) tid.value = r.found ? (r.id || '') : '';   // يُربط الإرسال بمعرّف المعلمة
     who.style.color = r.found ? '#1f7a4d' : '#b3261e';
   };
   chk.addEventListener('change', show);
@@ -635,7 +637,7 @@ function sendWire(p) {
     timer = setTimeout(async () => {
       try {
         const r = await api('lookupTeacher', { phone: v });
-        teacherLookupCache.set(v, { found: r.found, name: r.name });
+        teacherLookupCache.set(v, { found: r.found, name: r.name, id: r.id });
         if (my === seq) render(r);   // نتجاهل ردًّا قديمًا إذا تغيّر الرقم أثناء البحث
       } catch (e) {
         if (my !== seq) return;

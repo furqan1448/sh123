@@ -59,7 +59,7 @@ function tvForm(r) {
     groups: EV_SECTIONS.map(sec => ({ title: sec.title, target: sec.target, maxSum: sec.maxSum, items: D[sec.key].map(it => ({ t: it.t, max: it.max })) })), max: 100 };
 }
 
-function tvDocHtml(r, sigs, lhUrl) {
+function tvDocHtml(r, sigs, lhUrl, tview) {
   sigs = sigs || {};
   const form = tvForm(r), ex = tvJson(r.extra, {}), items = tvJson(r.items, []);
   const m = x => '<span class="idc-m">' + x + '</span>';
@@ -100,6 +100,7 @@ function tvDocHtml(r, sigs, lhUrl) {
   const cols = (hasG ? '<col style="width:96px">' : '<col style="width:40px">') + '<col><col style="width:56px"><col style="width:70px">' + (hasNote ? '<col style="width:22%">' : '');
   const thead = '<tr><th>' + (hasG ? 'المهارات' : 'م') + '</th><th>بنود التقييم</th><th>الدرجة</th><th>المستحقة</th>' + (hasNote ? '<th>ملاحظات</th>' : '') + '</tr>';
   const box = (lbl, v) => String(v || '').trim() ? '<div class="tv-box idc-avoid"><b>' + lbl + '</b><div>' + esc(v) + '</div></div>' : '';
+  if (tview) return tvTeacherHtml(r, form, items, head, info, box, sigs);   // نسخة المعلمة: الملاحظات والتوصيات دون الدرجات
   const sigCol = (lbl, name, sg) => '<div>' + lbl + (name ? '<br>' + m(esc(name)) : '') + idSig(sg) + '</div>';
   return '<div class="idoc sg tv">' + head + '<div class="idc-body">' +
     '<div class="idc-title">' + esc(form.title) + '</div>' +
@@ -143,4 +144,60 @@ async function pdfRow(i, btn) {
   try { const sigs = await tvLoadSigs(r); await sgPdf(tvRec(r), null, sigs); }
   catch (e) { toast(e.message || 'تعذّر تحميل PDF', false); }
   finally { if (btn) setBtnBusy(btn, false); }
+}
+
+
+/* ===== نسخة المعلمة: الملاحظات والتوصيات فقط، دون الدرجات والتقدير ===== */
+function tvTeacherHtml(r, form, items, head, info, box, sigs) {
+  let rows = '', n = 0;
+  const hasG = !!form.quran;
+  form.groups.forEach(g => {
+    g.items.forEach(it => {
+      const x = items[n++] || {};
+      const c = x.c != null ? x.c : x.crit, nt = x.n != null ? x.n : x.note, e = x.e != null ? x.e : x.exec;
+      const note = [e, c === 'أخرى' ? '' : c, nt].filter(y => String(y || '').trim()).join(' | ');
+      if (!note) return;
+      rows += '<tr><td class="' + (hasG ? 'tv-g' : 'idc-n') + '">' + (hasG ? esc(g.title) : idDigits(n)) + '</td><td class="tv-t">' + esc(it.t) + '</td><td class="tv-t">' + esc(note) + '</td></tr>';
+    });
+  });
+  const table = rows
+    ? '<table><colgroup><col style="width:' + (hasG ? '96px' : '40px') + '"><col><col style="width:38%"></colgroup><tr><th>' + (hasG ? 'المهارات' : 'م') + '</th><th>بنود التقييم</th><th>الملاحظات</th></tr>' + rows + '</table>'
+    : '';
+  const m = x => '<span class="idc-m">' + x + '</span>';
+  const sigCol = (lbl, name, sg) => '<div>' + lbl + (name ? '<br>' + m(esc(name)) : '') + idSig(sg) + '</div>';
+  const t = String(form.title || '').replace('استمارة تقييم', 'ملاحظات وتوصيات استمارة تقييم');
+  return '<div class="idoc sg tv">' + head + '<div class="idc-body">' +
+    '<div class="idc-title">' + esc(t) + '</div>' +
+    '<table class="tv-info">' + info + '</table>' + table +
+    box('ملاحظات المشرفة', r.notes) + box(form.quran ? 'توصيات المشرفة' : 'التوصيات', r.recs) +
+    '<div class="idc-foot idc-avoid">' + sigCol('اسم المعلمة', r.teacher, '') + sigCol('اسم المشرفة والتوقيع', r.supervisor, sigs.sup) + '</div>' +
+  '</div></div>';
+}
+const tvTeacherRec = r => Object.assign({}, tvRec(r), { tview: true });
+// ملف PDF لنسخة المعلمة (بلا درجات)
+async function tvTeacherFile(r) {
+  const sigs = await tvLoadSigs(r);
+  const blob = await sgPdfBlob(tvTeacherRec(r), sigs);
+  const nm = s => String(s || '').replace(/[\\/:*?"<>|]+/g, ' ').trim();
+  return { blob, name: 'ملاحظات وتوصيات - ' + nm(r.teacher) + ' - ' + nm(r.date) + '.pdf', mime: 'application/pdf' };
+}
+
+/* ===== الإرسال التلقائي للمعلمة عند حفظ الاستمارة وتعليم خانة «إرسال التوصيات والملاحظات للمعلمة» ===== */
+async function tvAutoSend(row, p) {
+  try {
+    let tid = String(p.tid || '').trim();
+    if (!tid && p.phone) {
+      const o = await api('lookupTeacher', { phone: normPhone(p.phone) });
+      if (o && o.found) tid = o.id || '';
+    }
+    if (!tid) return toast('تم حفظ الاستمارة، لكن لم يُرسَل شيء للمعلمة: اكتبي رقم جوالها كاملًا ليظهر اسمها ثم احفظي مجددًا', false);
+    const f = await tvTeacherFile(row);
+    const def = SC_SRC.ev;
+    const out = await api('sendCenter', { src: 'ev', srcId: row.id, title: 'ملاحظات وتوصيات — ' + row.teacher + ' — ' + row.date, to: 't', center: '', tid: tid, mode: 'ack', note: '',
+      name: f.name, mime: f.mime, data: await scB64(f.blob) });
+    SC_SENT = (SC_SENT || []).filter(x => x.id !== out.item.id); SC_SENT.unshift(out.item);
+    if (typeof cacheSet === 'function') cacheSet('sc_sent', SC_SENT);
+    if (typeof scPaint === 'function') scPaint();
+    toast('أُرسلت الملاحظات والتوصيات للمعلمة دون الدرجات، وتظهر لها في بوابة المعلمات');
+  } catch (e) { toast('تم حفظ الاستمارة، لكن تعذّر الإرسال للمعلمة: ' + (e.message || 'خطأ غير معروف'), false); }
 }
