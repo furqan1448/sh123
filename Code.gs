@@ -1712,7 +1712,7 @@ function taRows_() {
 }
 
 function taPub_(t) {   // ما تراه المعلمة عن حسابها الجديد
-  return t.acct ? { status: t.status || TA_ST_NEW, center: t.center || '', period: t.period || '' } : null;
+  return t.acct && !trgLocked_(t.id) ? { status: t.status || TA_ST_NEW, center: t.center || '', period: t.period || '' } : null;
 }
 
 function taLists_() {
@@ -1772,9 +1772,11 @@ function teacherRoute_(r) {
     if (r.action === 't_signup') return withLock_(() => taSignup_(r));   // إنشاء حساب معلمة جديدة (بلا دخول)
     const t = teacherAuth_(r);
     if (r.action === 't_acct_lists') return taLists_();   // قوائم تسجيل بيانات الحساب الجديد
+    if (r.action === 't_acct_save' && trgLocked_(t.id)) throw new Error('بياناتكِ سجلتها المشرفة، وللتعديل تواصلي معها');
     if (r.action === 't_acct_save') return withLock_(() => taSaveData_(t, r));
     if (r.action === 't_login' || r.action === 't_list') return { ok: true, teacher: { id: t.id, name: t.name, category: t.cat, prof: !!tpGet_(t.id), acct: taPub_(t) }, data: teacherReports_(t), minutes: minutesFor_(t), files: filesForTeacher_(t), inbox: teacherInbox_(t) };
-    if (r.action === 't_prof') return { ok: true, data: tpGet_(t.id), phone: t.phone, name: t.name, cat: t.cat || '', centers: getLists_().centers };   // بياناتي الشخصية
+    if (r.action === 't_prof') return { ok: true, locked: trgLocked_(t.id), data: tpGet_(t.id), phone: t.phone, name: t.name, cat: t.cat || '', centers: getLists_().centers };   // بياناتي الشخصية
+    if (r.action === 't_prof_save' && trgLocked_(t.id)) throw new Error('بياناتكِ سجلتها المشرفة، وللتعديل تواصلي معها');
     if (r.action === 't_prof_save') return withLock_(() => tpSave_(t, r));
     if (r.action === 't_file') { const x = outRows_().find(y => y.id === String(r.id || '') && y.to === 't' && y.tid === t.id); if (!x) throw new Error('هذا النموذج ليس لكِ'); return outFile_(x, r.fmt); }
     if (r.action === 't_done') return withLock_(() => centerDone_({ tid: t.id, name: t.name }, Object.assign({}, r, { signer: t.name })));

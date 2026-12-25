@@ -14,15 +14,17 @@ function trgSheet_() {
 function trgRows_() {
   const sh = ss_().getSheetByName(TRG_SHEET);
   if (!sh || sh.getLastRow() < 2) return [];
-  return sh.getRange(2, 1, sh.getLastRow() - 1, 5).getDisplayValues()
-    .map((v, i) => ({ row: i + 2, id: v[0], pass: v[1], email: v[2], done: v[3], issued: v[4] }));
+  return sh.getRange(2, 1, sh.getLastRow() - 1, 6).getDisplayValues()
+    .map((v, i) => ({ row: i + 2, id: v[0], pass: v[1], email: v[2], done: v[3], issued: v[4], sup: v[5] }));
 }
 function trgSet_(id, patch) {
-  const sh = trgSheet_(), x = trgRows_().find(r => r.id === id) || { row: sh.getLastRow() + 1, pass: '', email: '', done: '', issued: '' };
+  const sh = trgSheet_(), x = trgRows_().find(r => r.id === id) || { row: sh.getLastRow() + 1, pass: '', email: '', done: '', issued: '', sup: '' };
   const o = Object.assign({}, x, patch);
-  sh.getRange(x.row, 1, 1, 5).setNumberFormat('@').setValues([[id, o.pass, o.email, o.done, o.issued]]);
+  sh.getRange(x.row, 1, 1, 6).setNumberFormat('@').setValues([[id, o.pass, o.email, o.done, o.issued, o.sup]]);
+  sh.getRange(1, 6).setValue('سجلتها المشرفة');
   try { CacheService.getScriptCache().remove(CERT_CACHE_KEY + '_n'); } catch (e) {}
 }
+const trgLocked_ = id => trgRows_().some(r => r.id === id && r.sup === '1');   // بياناتها أدخلتها المشرفة
 // كلمة المرور المغيّرة تحل محل القديمة (شيت الشهادات لا يُعدَّل)
 function trgOverride_(rows) {
   const m = {}; trgRows_().forEach(r => { if (r.pass) m[r.id] = r.pass; });
@@ -86,7 +88,20 @@ function supSave_(r) {
     sh.getRange(sh.getLastRow() + 1, 1, 1, row.length).setNumberFormat('@').setValues([row]);
     CacheService.getScriptCache().remove(CERT_CACHE_KEY + '_n');
     t.name = saved.name;
+  } else if (t.acct) {
+    // كانت منشئة حسابها بنفسها: يُلغى دخولها السابق (كود جديد أول مرة فقط) وتُحدَّث بياناته
+    const sh = taSheet_(), phones = sh.getRange(2, 2, sh.getLastRow() - 1, 1).getDisplayValues();
+    const at = phones.findIndex(v => pPhone_(v[0]) === t.phone) + 2;
+    if (at > 1) {
+      if (!trgLocked_(t.id)) {
+        sh.getRange(at, 3).setNumberFormat('@').setValue(String(Math.floor(1000 + Math.random() * 9000)));
+        trgSet_(t.id, { pass: '', email: '', done: '' });
+      }
+      sh.getRange(at, 5, 1, 6).setNumberFormat('@').setValues([[saved.name, saved.cat, saved.center, saved.period, TA_ST_CHECK, nowStr_()]]);
+    }
+    t.name = saved.name;
   }
+  trgSet_(t.id, { sup: '1' });
   return { ok: true, teacher: trgIssue_(t) };
 }
 function supReopen_(r) {

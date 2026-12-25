@@ -219,6 +219,12 @@ async function tpOpenMine() {
       box.parentNode.insertBefore(n, box);
     }
     tpAtRender();
+    // البيانات التي سجلتها المشرفة: للعرض فقط
+    const lock = !!out.locked;
+    if (lock) { tpDraftClear(); tpApply(p); }
+    box.querySelectorAll('input, select, textarea, button').forEach(el => el.disabled = lock);
+    document.getElementById('tpSaveBtn').classList.toggle('hidden', lock); const nt = document.querySelector('#profView .tp-note'); if (nt) nt.classList.toggle('hidden', lock);
+    if (lock) document.getElementById('tpAt').textContent = 'بياناتكِ سجلتها المشرفة، وللتعديل تواصلي معها.';
   } catch (e) {
     document.getElementById('tpAt').textContent = '';
     toast(e.message, false);
