@@ -327,9 +327,11 @@ async function cSupTiles() {
   const grid = document.querySelector('#homeView .grid'); if (!grid) return;
   let L; try { L = (await cApi('c_mysups')).data || []; } catch (e) { return; }
   grid.querySelectorAll('.c-sup').forEach(el => el.remove());
-  L.forEach(s => {
-    const d = document.createElement('div'); d.className = 'tile c-sup';
-    d.innerHTML = '<b>' + esc(s.title) + '</b><span>' + esc(s.name) + '</span>';
+  [...new Set(L.map(s => s.title))].forEach(title => {   // أيقونة واحدة لكل صفة، والاسم يظهر عند الضغط
+    const d = document.createElement('button'); d.type = 'button'; d.className = 'tile c-sup';
+    d.innerHTML = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.9 3.1-7 7-7s7 3.1 7 7"/></svg><b>' + esc(title) + '</b>' +
+      '<span hidden style="display:none;margin-top:8px;font-size:17px">' + L.filter(s => s.title === title).map(s => esc(s.name)).join('<br>') + '</span>';
+    d.onclick = () => { const n = d.querySelector('span'); n.hidden = !n.hidden; n.style.display = n.hidden ? 'none' : 'block'; };
     grid.appendChild(d);
   });
 }
