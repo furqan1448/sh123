@@ -183,7 +183,12 @@ function doPost(e) {
     } else if (!checkAuth_(req.username, req.password)) {
       out = { ok: false, error: 'اسم المستخدم أو كلمة المرور غير صحيحة' };
     } else {
+      const login = norm_(req.username).toLowerCase();
+      req.username = userKey_(login);
       out = route_(req);
+      // «تقاريري فقط» في خلاصة التقارير تقارن باسم الدخول
+      if ((req.action === 'getEvals' || req.action === 'getEvalsBundle') && Array.isArray(out.data))
+        out.data = out.data.map(x => x.owner === req.username ? Object.assign({}, x, { owner: login }) : x);
     }
   } catch (err) {
     out = { ok: false, error: String(err && err.message ? err.message : err) };
@@ -366,18 +371,29 @@ function usersCols_(head) {
 function usersRows_(fresh) {
   const cache = CacheService.getScriptCache();
   if (!fresh) {
-    const hit = cache.get('users_v3');
+    const hit = cache.get('users_v4');
     if (hit) { try { return JSON.parse(hit); } catch (e) {} }
   }
   const sh = ss_().getSheetByName(SHEET.USERS);
   if (!sh) throw new Error('شغّلي setup() أولاً');
   const all = sh.getDataRange().getDisplayValues();
   const c = usersCols_(all[0] || []);
+  // «المعرّف الثابت»: تُربط به سجلات المشرفة، فلا تضيع عند تغيير اسمها. يُعبّأ مرة واحدة تلقائياً
+  let kc = (all[0] || []).map(norm_).indexOf('المعرّف الثابت');
+  if (kc < 0) { kc = sh.getLastColumn(); sh.getRange(1, kc + 1).setValue('المعرّف الثابت').setFontWeight('bold'); }
+  const used = {}; all.slice(1).forEach(r => { const k = norm_(r[kc]).toLowerCase(); if (k) used[k] = 1; });
+  all.slice(1).forEach((r, i) => {
+    const u = norm_(r[c.user]).toLowerCase();
+    if (!u || norm_(r[kc])) return;
+    let k = u; for (let n = 2; used[k]; n++) k = u + '-' + n;
+    used[k] = 1; r[kc] = k;
+    sh.getRange(i + 2, kc + 1).setNumberFormat('@').setValue(k);
+  });
   const rows = all.slice(1).filter(r => norm_(r[c.user])).map(r => {
     const u = norm_(r[c.user]);
-    return [u.toLowerCase(), norm_(r[c.pw]), (c.name > -1 && norm_(r[c.name])) || u, (c.unit > -1 && norm_(r[c.unit])) || DEFAULT_UNIT, u];
+    return [u.toLowerCase(), norm_(r[c.pw]), (c.name > -1 && norm_(r[c.name])) || u, (c.unit > -1 && norm_(r[c.unit])) || DEFAULT_UNIT, u, norm_(r[kc]).toLowerCase()];
   });
-  try { cache.put('users_v3', JSON.stringify(rows), 600); } catch (e) {}
+  try { cache.put('users_v4', JSON.stringify(rows), 600); } catch (e) {}
   return rows;
 }
 function checkAuth_(user, pw) {
@@ -387,9 +403,14 @@ function checkAuth_(user, pw) {
   return has(usersRows_(false)) || has(usersRows_(true));
 }
 
+function userKey_(login) {
+  const u = norm_(login).toLowerCase();
+  const row = usersRows_(false).find(x => x[0] === u) || usersRows_(true).find(x => x[0] === u);
+  return row ? row[5] : u;
+}
 function profileOf_(user) {
   const u = norm_(user).toLowerCase();
-  let row = usersRows_(false).filter(x => x[0] === u)[0] || usersRows_(true).filter(x => x[0] === u)[0] || [];
+  let row = usersRows_(false).filter(x => x[5] === u)[0] || usersRows_(true).filter(x => x[5] === u)[0] || [];
   return { username: u, name: row[2] || norm_(user), unit: row[3] || DEFAULT_UNIT };
 }
 
@@ -1123,7 +1144,7 @@ function getManage_(me) {
   const inScope = u => all || U(u) === me.unit;
 
   const users = usersRows_(true)
-    .map(x => ({ username: x[0], name: x[2], unit: U(x[3]) }))
+    .map(x => ({ username: x[5], name: x[2], unit: U(x[3]) }))
     .filter(u => inScope(u.unit));
 
   const visits = getVisits_().filter(v => inScope(v.unit)).map(v => ({
@@ -2873,7 +2894,7 @@ function hasrSave_(acc, r) {
   else if (sig === 'keep' && old && old.data.sig) data.sig = '1';
   else throw new Error('وقّعي في خانة توقيع مديرة المركز');
   sh.getRange(row, 1, 1, HASR_HEADERS.length).setNumberFormat('@').setValues([[id, acc.name, s(r.period, 20), s(r.sem, 20), s(r.year, 4), s(r.mgrName, 120),
-    norm_(sup.u).toLowerCase(), sup.n, String(rows.length), JSON.stringify(data), nowStr_(), 'جديد', '']]);
+    userKey_(sup.u), sup.n, String(rows.length), JSON.stringify(data), nowStr_(), 'جديد', '']]);
   return { ok: true, id: id, at: nowStr_(), supName: sup.n };
 }
 function hasrDel_(acc, r) {
