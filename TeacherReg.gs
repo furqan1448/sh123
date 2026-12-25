@@ -1,0 +1,129 @@
+/* تسجيل المشرفة لبيانات المعلمة + دخولها بالمعرّف. يوضع ملفاً جديداً في نفس مشروع Code.gs */
+const TRG_SHEET = 'دخول المعلمات';   // Teacher ID | كلمة المرور الجديدة | الإيميل | وقت التفعيل | وقت تسليم المعرّف
+const TRG_DAYS = 7;                  // صلاحية المعرّف قبل أول دخول
+
+function trgSheet_() {
+  let sh = ss_().getSheetByName(TRG_SHEET);
+  if (!sh) {
+    sh = ss_().insertSheet(TRG_SHEET);
+    sh.getRange(1, 1, 1, 5).setValues([['Teacher ID', 'كلمة المرور الجديدة', 'البريد الإلكتروني', 'وقت التفعيل', 'وقت تسليم المعرّف']]);
+    styleHeader_(sh, 5); sh.setRightToLeft(true); sh.setColumnWidths(1, 5, 170);
+  }
+  return sh;
+}
+function trgRows_() {
+  const sh = ss_().getSheetByName(TRG_SHEET);
+  if (!sh || sh.getLastRow() < 2) return [];
+  return sh.getRange(2, 1, sh.getLastRow() - 1, 5).getDisplayValues()
+    .map((v, i) => ({ row: i + 2, id: v[0], pass: v[1], email: v[2], done: v[3], issued: v[4] }));
+}
+function trgSet_(id, patch) {
+  const sh = trgSheet_(), x = trgRows_().find(r => r.id === id) || { row: sh.getLastRow() + 1, pass: '', email: '', done: '', issued: '' };
+  const o = Object.assign({}, x, patch);
+  sh.getRange(x.row, 1, 1, 5).setNumberFormat('@').setValues([[id, o.pass, o.email, o.done, o.issued]]);
+  try { CacheService.getScriptCache().remove(CERT_CACHE_KEY + '_n'); } catch (e) {}
+}
+// كلمة المرور المغيّرة تحل محل القديمة (شيت الشهادات لا يُعدَّل)
+function trgOverride_(rows) {
+  const m = {}; trgRows_().forEach(r => { if (r.pass) m[r.id] = r.pass; });
+  rows.forEach(t => { if (m[t.id]) t.pass = m[t.id]; });
+  return rows;
+}
+// مطابقة الاسم: متطابق، أو أحدهما بداية الآخر (ثلاثة أسماء فأكثر)
+function trgKey_(n) { return String(n || '').replace(/[ً-ْـ]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/عبد\s+/g, 'عبد').trim().replace(/\s+/g, ' '); }
+function trgByName_(name) {
+  const k = trgKey_(name);
+  if (k.split(' ').length < 2) return [];
+  return certRows_(false).filter(t => {
+    const x = trgKey_(t.name); if (x === k) return true;
+    const s = x.length < k.length ? x : k, l = s === x ? k : x;
+    return s.split(' ').length >= 3 && l.indexOf(s + ' ') === 0;
+  });
+}
+function trgSupCheck_(r) { if (profileOf_(r.username).unit === IDARI_UNIT) throw new Error('هذه الخدمة للإشراف التربوي وتحفيظ الصغار'); }
+// تسليم المعرّف: يفتح الدخول به لأول مرة لمدة محددة
+function trgIssue_(t) {
+  const x = trgRows_().find(y => y.id === t.id);
+  const done = !!(x && x.done);
+  if (!done) trgSet_(t.id, { issued: String(Date.now()) });
+  return { id: t.id, name: t.name, phone: t.phone, activated: done };
+}
+function supFind_(r) {
+  trgSupCheck_(r);
+  let L = [];
+  if (r.tid) L = certRows_(false).filter(t => t.id === String(r.tid));
+  else if (r.phone && pPhone_(r.phone)) L = certRows_(false).filter(t => t.phone === pPhone_(r.phone));
+  else L = trgByName_(r.name);
+  if (L.length !== 1) return { ok: true, found: false, many: L.length > 1 };
+  return { ok: true, found: true, teacher: trgIssue_(L[0]), data: tpGet_(L[0].id) };
+}
+function supSave_(r) {
+  trgSupCheck_(r);
+  const d = r.data || {}, phone = pPhone_(d.phone);
+  if (!phone || phone.indexOf('05') !== 0) throw new Error('رقم الجوال غير صحيح');
+  const rows = certRows_(true);
+  let t = rows.find(x => x.phone === phone);
+  if (!t) {
+    const same = trgByName_(d.name);
+    if (same.length) throw new Error('الاسم موجود مسبقاً برقم جوال آخر (ينتهي بـ ' + same[0].phone.slice(-4) + ')، تأكدي من الرقم');
+  }
+  const isNew = !t;
+  if (isNew) t = { id: 'F-' + Utilities.getUuid().replace(/-/g, '').slice(0, 6).toUpperCase(), phone: phone, cat: d.cat || '' };
+  const saved = tpSave_(t, { data: Object.assign({}, tpGet_(t.id) || {}, d) }).data;   // يتحقق من الخانات المطلوبة
+  if (isNew) {
+    const sh = taSheet_(), code = String(Math.floor(1000 + Math.random() * 9000));
+    const row = [nowStr_(), phone, code, t.id, saved.name, saved.cat, saved.center, saved.period, TA_ST_CHECK, nowStr_()];
+    sh.getRange(sh.getLastRow() + 1, 1, 1, row.length).setNumberFormat('@').setValues([row]);
+    CacheService.getScriptCache().remove(CERT_CACHE_KEY + '_n');
+    t.name = saved.name;
+  }
+  return { ok: true, teacher: trgIssue_(t) };
+}
+function supReopen_(r) {
+  trgSupCheck_(r);
+  trgSet_(String(r.tid), { done: '', issued: String(Date.now()) });
+  return { ok: true };
+}
+
+/* ---------- جهة المعلمة (بدون دخول) ---------- */
+function trgRate_(key, max) {
+  const c = CacheService.getScriptCache(), n = Number(c.get(key) || 0);
+  if (n >= max) throw new Error('المحاولات كثيرة، حاولي بعد قليل');
+  c.put(key, String(n + 1), 600);
+}
+function trgById_(tid) {
+  trgRate_('trg_id', 60);
+  const id = String(tid || '').trim().toUpperCase();
+  const t = certRows_(false).find(x => String(x.id).toUpperCase() === id);
+  const x = t && trgRows_().find(y => y.id === t.id);
+  if (x && x.done) throw new Error('سبق تفعيل هذا المعرّف، ادخلي برقم الجوال وكلمة المرور أو اضغطي «نسيت كلمة المرور»');
+  if (!t || !x || Date.now() - Number(x.issued) > TRG_DAYS * 864e5) throw new Error('المعرّف غير صحيح أو انتهت صلاحيته، اطلبيه من مشرفتكِ');
+  return t;
+}
+function actRoute_(r) {
+  try {
+    if (r.action === 'a_info') { const t = trgById_(r.tid); return { ok: true, name: t.name, phone: t.phone }; }
+    if (r.action === 'a_confirm') return withLock_(() => {
+      const t = trgById_(r.tid);
+      if (!t.pass) throw new Error('لا توجد كلمة مرور مسجلة لكِ، تواصلي مع مشرفتكِ');
+      trgSet_(t.id, { done: nowStr_() });
+      return { ok: true, phone: t.phone, password: t.pass };
+    });
+    if (r.action === 'a_change') {
+      const t = teacherAuth_(r), pw = norm_(r.newPassword).toUpperCase(), email = String(r.email || '').trim();
+      if (!/^[A-Z0-9\u0621-\u064A]{4,20}$/.test(pw)) throw new Error('كلمة المرور من ٤ إلى ٢٠ حرفاً أو رقماً بدون مسافات');
+      if (!/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(email)) throw new Error('اكتبي بريداً إلكترونياً صحيحاً');
+      return withLock_(() => { trgSet_(t.id, { pass: pw, email: email }); return { ok: true, password: pw }; });
+    }
+    if (r.action === 'a_forgot') {
+      const phone = pPhone_(r.phone);
+      trgRate_('trg_fg_' + phone, 3); trgRate_('trg_fg', 30);
+      const t = teacherByPhone_(phone), x = t && trgRows_().find(y => y.id === t.id);
+      if (x && x.email) MailApp.sendEmail(x.email, 'كلمة مرور بوابة المعلمات', 'أهلاً ' + t.name + '\nكلمة المرور: ' + t.pass);
+      return { ok: true };
+    }
+    throw new Error('إجراء غير معروف');
+  } catch (e) { return { ok: false, error: String(e && e.message ? e.message : e) }; }
+}
+/* شغّليها مرة واحدة لمنح إذن إرسال البريد */
+function trgAuthorize() { trgSheet_(); Logger.log('المتبقي من رسائل اليوم: ' + MailApp.getRemainingDailyQuota()); }

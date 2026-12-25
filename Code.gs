@@ -176,6 +176,8 @@ function doPost(e) {
       else out = getManage_(mgr);
     } else if (String(req.action || '').indexOf('c_') === 0) {   // أيقونة «المراكز»: دخول باسم المركز وكلمة مروره
       out = centerRoute_(req);
+    } else if (String(req.action || '').indexOf('a_') === 0) {   // دخول المعلمة بالمعرّف
+      out = actRoute_(req);
     } else if (String(req.action || '').indexOf('t_') === 0) {   // أيقونة «المعلمات»: دخول برقم الجوال وكلمة مرور بوابة المعلمات
       out = teacherRoute_(req);
     } else if (!checkAuth_(req.username, req.password)) {
@@ -304,6 +306,9 @@ function route_(r) {
     case 'getSgh': return { ok: true, data: getSghFor_(r.username) };
     case 'saveSgh': return withLock_(() => saveSgh_(r));
     case 'deleteSgh': return withLock_(() => deleteSgh_(r));
+    case 'supFind': return withLock_(() => supFind_(r));
+    case 'supSave': return withLock_(() => supSave_(r));
+    case 'supReopen': return withLock_(() => supReopen_(r));
     case 'lookupTeacher': { const t = teacherByPhone_(r.phone); return { ok: true, found: !!t, name: t ? t.name : '', id: t ? t.id : '', data: t ? { id: t.id, name: t.name } : null }; }
     case 'getMinutes': return { ok: true, data: getMinutesFor_(r.username) };
     case 'saveMinute': return withLock_(() => saveMinute_(r));
@@ -1594,7 +1599,7 @@ function certRowsFresh_() {
   let extra = [];
   try { extra = taRows_(); } catch (e) {}
   const have = {}; base.forEach(t => { have[t.phone] = 1; });
-  return base.concat(extra.filter(t => !have[t.phone]));
+  return trgOverride_(base.concat(extra.filter(t => !have[t.phone])));
 }
 function certCachePut_(rows) {
   try {
@@ -1726,7 +1731,9 @@ function taSignup_(r) {
 
   if (certRows_(true).some(t => t.phone === phone)) throw new Error('رقم الجوال مسجَّل مسبقاً، سجّلي الدخول بكلمة المرور الخاصة بكِ');
 
-  const sh = taSheet_(), row = [nowStr_(), phone, code, 'P-' + phone, '', '', '', '', TA_ST_NEW, ''];
+  if (trgByName_(r.name).length) throw new Error('الاسم موجود مسبقاً، اطلبي المعرّف من مشرفتكِ');
+
+  const sh = taSheet_(), row = [nowStr_(), phone, code, 'P-' + phone, String(r.name).trim().slice(0, 100), '', '', '', TA_ST_NEW, ''];
   sh.getRange(sh.getLastRow() + 1, 1, 1, row.length).setNumberFormat('@').setValues([row]);
   cache.put(rk, String(n + 1), 600);
   try { cache.remove(CERT_CACHE_KEY + '_n'); } catch (e) {}   // ليعمل الدخول فوراً
@@ -1740,6 +1747,7 @@ function taSaveData_(t, r) {
   const cut = (x, n) => String(x == null ? '' : x).replace(/[\r\n\t]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
   const name = cut(r.name, 100), cat = cut(r.cat, 60), period = cut(r.period, 40), center = cut(r.center, 150);
   if (name.split(' ').filter(w => w.length > 1).length < 4) throw new Error('اكتبي الاسم الرباعي كاملاً (أربعة أسماء على الأقل)');
+  if (trgByName_(name).some(x => x.phone !== t.phone)) throw new Error('الاسم موجود مسبقاً، تواصلي مع مشرفتكِ');
   if (TA_CATS.indexOf(cat) < 0) throw new Error('اختاري فئة التدريس');
   if (TA_PERIODS.indexOf(period) < 0) throw new Error('اختاري الفترة');
   if (!center || getLists_().centers.indexOf(center) < 0) throw new Error('اختاري المركز من القائمة');
@@ -1760,6 +1768,7 @@ function teacherRoute_(r) {
       const t = teacherByPhone_(r.phone);
       return t ? { ok: true, name: t.name ? t.name.split(/\s+/).slice(0, 2).join(' ') : 'بكِ' } : { ok: false, error: 'رقم الجوال غير موجود في سجل المعلمات' };
     }
+    if (r.action === 't_signup' && String(r.name || '').trim().split(/\s+/).length < 4) throw new Error('اكتبي الاسم الرباعي');
     if (r.action === 't_signup') return withLock_(() => taSignup_(r));   // إنشاء حساب معلمة جديدة (بلا دخول)
     const t = teacherAuth_(r);
     if (r.action === 't_acct_lists') return taLists_();   // قوائم تسجيل بيانات الحساب الجديد

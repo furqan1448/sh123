@@ -68,7 +68,8 @@
       <button type="button" class="pw-toggle" onclick="togglePassword('tPw', this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
     </div>
     <button id="tLoginBtn" class="btn block" onclick="tLogin()">دخول</button>
-    <p class="rp-hint" style="margin-top:12px;text-align:center"></p>
+    <button type="button" class="btn light block" style="margin-top:10px" onclick="trgStart()">أول دخول؟ ادخلي بالمعرّف</button>
+    <p style="margin-top:10px;text-align:center"><a class="lnk" href="#" onclick="trgForgot();return false">نسيت كلمة المرور؟</a></p>
     <div style="border-top:1.5px dashed var(--line);margin-top:14px;padding-top:14px;text-align:center">
       <div class="su-hint" style="margin:0 0 8px">ليس لكِ تسجيل سابق؟</div>
       <button type="button" class="btn light block" onclick="tSuOpen()">إنشاء حساب جديد</button>
@@ -82,6 +83,8 @@
     <div class="card" style="max-width:420px;margin:0 auto">
       <h2>إنشاء حساب جديد</h2>
       <div class="tp-note">أنشئي حسابكِ برقم الجوال وكود من ٤ أرقام أو حروف، ثم سجّلي بياناتكِ.</div>
+      <label for="suName">الاسم الرباعي <span style="color:#b3261e">*</span></label>
+      <input id="suName" autocomplete="off">
       <label for="suPhone">رقم الجوال <span style="color:#b3261e">*</span></label>
       <input id="suPhone" inputmode="tel" dir="ltr" placeholder="05xxxxxxxx" style="text-align:right" autocomplete="off">
       <label for="suCode">الكود (٤ أرقام أو حروف) <span style="color:#b3261e">*</span></label>
@@ -237,6 +240,7 @@
 <script>window.MN_NO_UI = 1;</script>
 <script src="minutes.js"></script>
 <script src="teachers.js"></script>
+<script src="teacher-register.js"></script>
 <script>
 /* ---------- أيقونة «تسجيل موعد اختبار قياس»: واجهة فقط الآن، وتُستكمل لاحقاً ---------- */
 function tSoon() { toast('هذه الخدمة قيد الإعداد وستتوفر قريباً'); }
@@ -259,7 +263,7 @@ async function tSuSubmit() {
   const btn = $('suBtn');
   setBtnBusy(btn, true, 'جارِ إنشاء الحساب...');
   try {
-    await suPost({ action: 't_signup', phone, code });
+    await suPost({ action: 't_signup', phone, code, name: $('suName').value.trim() });
     localStorage.setItem(T_PHONE, phone); localStorage.setItem(T_PW, code);
     const out = await tApi('t_login');
     tApply(out);
