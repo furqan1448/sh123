@@ -57,7 +57,7 @@ function supFind_(r) {
   else if (r.phone && pPhone_(r.phone)) L = certRows_(false).filter(t => t.phone === pPhone_(r.phone));
   else L = trgByName_(r.name);
   if (L.length !== 1) return { ok: true, found: false, many: L.length > 1 };
-  return { ok: true, found: true, teacher: trgIssue_(L[0]), data: tpGet_(L[0].id) };
+  return { ok: true, found: true, teacher: { name: L[0].name, phone: L[0].phone }, data: Object.assign({}, tpGet_(L[0].id), { tid: '' }) };
 }
 function supSave_(r) {
   trgSupCheck_(r);
@@ -166,4 +166,20 @@ function centerSups_(acc) {
     out.push({ name: p.name, title: p.unit === SGH_UNIT ? 'مشرفة تحفيظ الصغار' : 'المشرفة التعليمية' });
   });
   return out;
+}
+
+/* فحص: لماذا لا تظهر بيانات المعلمات؟ شغّليها من Apps Script وانظري «سجل التنفيذ» */
+function checkTeacherData() {
+  CacheService.getScriptCache().remove('tp_v2');
+  const P = tpAll_();
+  Logger.log('عدد المعلمات في ورقة «' + TP_SHEET + '»: ' + P.length);
+  P.forEach(p => Logger.log('معلمة: ' + p.name + ' | ' + tpCenters_(p).map(c => c.name + ' / ' + c.period).join(' ، ')));
+  if (ss_().getSheetByName(MYC_SHEET_)) mycAll_(mycSheet_()).forEach(r => {
+    const n = P.filter(p => tpMatch_(p, r[0], r[1])).length;
+    Logger.log('مشرفة ' + r[3] + ': ' + r[0] + ' / ' + r[1] + ' ← معلمات: ' + n);
+  });
+  centerAccounts_().forEach(a => {
+    const n = tpForCenter_(a).length, x = mycSplit_(a.name);
+    if (n || P.some(p => tpCenters_(p).some(c => cKey_(c.name) === cKey_(x.name)))) Logger.log('حساب مركز: ' + a.name + ' ← معلمات: ' + n);
+  });
 }
