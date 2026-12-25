@@ -170,3 +170,13 @@ document.addEventListener('change', e => {
   if (id === 'sgTeacher') setTimeout(() => tiSighar('sg'), 0);
   if (id === 'seF_teacher') setTimeout(() => tiSighar('se'), 0);
 });
+
+/* نماذج الموظفات (تحفيظ الصغار): المركز والفترة وسنوات الخبرة من بيانات المعلمة */
+document.addEventListener('change', async e => {
+  if (!e.target || e.target.id !== 'sfEmp') return;
+  const name = e.target.value.trim(); if (!name) return;
+  const p = await tiLookup(name); if (!p || e.target.value.trim() !== name) return;
+  tiSet(document.getElementById('sfYears'), tiDigits(p.exp));
+  const c = document.getElementById('sfCenter'), o = tiCenterOpt(c, p.center, p.period);
+  if (c && !c.value && o) { c.value = o.value; if (!periodGet('sfPeriod')) periodSet('sfPeriod', tiPer(p.period)); sfMgrAuto(); }
+});

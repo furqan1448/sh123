@@ -70,6 +70,7 @@ function cLogout() {
 
 /* ---------- القائمة والتنبيه ---------- */
 function cApply(out) {
+  cSupTiles();
   CREP = out.data || [];
   CIN = out.inbox || [];
   CME = out.center || CME;
@@ -320,3 +321,15 @@ async function inDone(btn) {
   cShow('homeView');
   cLoad();
 })();
+
+/* أيقونة باسم المشرفة التي اختارت هذا المركز */
+async function cSupTiles() {
+  const grid = document.querySelector('#homeView .grid'); if (!grid) return;
+  let L; try { L = (await cApi('c_mysups')).data || []; } catch (e) { return; }
+  grid.querySelectorAll('.c-sup').forEach(el => el.remove());
+  L.forEach(s => {
+    const d = document.createElement('div'); d.className = 'tile c-sup';
+    d.innerHTML = '<b>' + esc(s.title) + '</b><span>' + esc(s.name) + '</span>';
+    grid.appendChild(d);
+  });
+}

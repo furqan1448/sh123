@@ -19,7 +19,8 @@ let TRG_T = null;
 async function trgOpen() {
   trgBox('تسجيل معلمة', '<p>جارِ التحميل...</p>');
   try {
-    const [lists, dir] = await Promise.all([api('getLists'), api('teacherDir')]);
+    const [mine, dir] = await Promise.all([api('getMyCenters'), api('teacherDir')]);
+    if (!mine.data.length) return trgBox('تسجيل معلمة', '<p>اختاري أولاً «المراكز المشرفة عليها» من الرئيسية.</p>');
     const skip = ['more', 'phone', 'name', 'center'];
     const fields = TP_F.filter(f => f.k && skip.indexOf(f.k) < 0).map(f => {
       const id = 'trg_' + f.k, opts = f.opts || f.list;
@@ -33,7 +34,7 @@ async function trgOpen() {
       '<div id="trgResult"></div>' +
       trgIn('trg_phone', 'رقم الجوال *', 'inputmode="tel" dir="ltr" onchange="trgFind(true)"') +
       '<label for="trg_center">المركز *</label><select id="trg_center" onchange="tpCenterPick(this, trgEl(\'trg_period\'))"><option value="">اختاري المركز</option>' +
-      lists.data.centers.map(c => '<option data-p="' + (/صباح/.test(c) ? (/مسائ/.test(c) ? 'both' : 'am') : /مسائ/.test(c) ? 'pm' : '') + '">' + esc(c) + '</option>').join('') + '</select>' +
+      mine.data.map(c => '<option data-p="' + (/صباح/.test(c) ? (/مسائ/.test(c) ? 'both' : 'am') : /مسائ/.test(c) ? 'pm' : '') + '">' + esc(c) + '</option>').join('') + '</select>' +
       fields + trgBtn('حفظ وإظهار المعرّف', 'trgSave(this)'));
   } catch (e) { trgBox('تسجيل معلمة', '<p>' + esc(e.message) + '</p>'); }
 }
@@ -68,6 +69,7 @@ function trgSave(btn) {
   document.querySelectorAll('#trgBox [id^="trg_"]').forEach(el => data[el.id.slice(4)] = el.value.trim());
   trgRun(btn, async () => {
     const o = await api('supSave', { data });
+    if (typeof TI_CACHE !== 'undefined') Object.keys(TI_CACHE).forEach(k => delete TI_CACHE[k]);
     trgShowId(o.teacher); toast('تم الحفظ');
     trgEl('trgResult').scrollIntoView({ behavior: 'smooth' });
   });

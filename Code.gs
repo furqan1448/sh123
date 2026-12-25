@@ -2473,6 +2473,7 @@ function centerRoute_(r) {
     if (r.action === 'c_file') { const x = outRows_().find(y => y.id === String(r.id || '') && y.to === 'c' && y.center === acc.name); if (!x) throw new Error('هذا النموذج لا يخص مركزكم'); return outFile_(x, r.fmt); }
     if (r.action === 'c_done') return withLock_(() => centerDone_(acc, r));
     if (r.action === 'c_sups') return { ok: true, data: listNames_('users', IDARI_UNIT).map(x => ({ u: x.u, n: x.n })) };   // مشرفات الإشراف الإداري
+    if (r.action === 'c_mysups') return { ok: true, data: centerSups_(acc) };
     if (r.action === 'c_teachers') return { ok: true, data: tpForCenter_(acc) };
     // استمارة تقييم المديرة للمعلمة
     if (r.action === 'c_me_list') return { ok: true, data: meRows_().filter(x => x.center === acc.name).map(meOut_) };

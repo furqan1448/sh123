@@ -69,7 +69,17 @@ function supSave_(r) {
   }
   const isNew = !t;
   if (isNew) t = { id: 'F-' + Utilities.getUuid().replace(/-/g, '').slice(0, 6).toUpperCase(), phone: phone, cat: d.cat || '' };
-  const saved = tpSave_(t, { data: Object.assign({}, tpGet_(t.id) || {}, d) }).data;   // يتحقق من الخانات المطلوبة
+  const mine = myCentersGet_(r.username).map(mycSplit_), pick = mycSplit_(d.center);
+  const isMine = (name, period) => mine.some(m => tpMatch1_({ name: name, period: period }, m.name, m.period));
+  if (!isMine(pick.name, d.period || pick.period)) throw new Error('اختاري مركزاً من المراكز المشرفة عليها');
+  const old = tpGet_(t.id) || {}, data = Object.assign({}, old, d);
+  // مركزها السابق عند مشرفة أخرى: يبقى هو الأساسي، ويضاف مركزكِ ضمن «مراكز أخرى»
+  if (old.center && !isMine(old.center, old.period)) {
+    Object.assign(data, { center: old.center, period: old.period, cat: old.cat });
+    data.more = String(old.more || '').split('؛').map(x => x.trim()).filter(x => x && cKey_(tpItemSplit_(x).name) !== cKey_(pick.name))
+      .concat(pick.name + ' - الفترة ' + d.period + (d.cat ? ' (فئة التدريس: ' + d.cat + ')' : '')).join('؛ ');
+  }
+  const saved = tpSave_(t, { data: data }).data;   // يتحقق من الخانات المطلوبة
   if (isNew) {
     const sh = taSheet_(), code = String(Math.floor(1000 + Math.random() * 9000));
     const row = [nowStr_(), phone, code, t.id, saved.name, saved.cat, saved.center, saved.period, TA_ST_CHECK, nowStr_()];
@@ -127,3 +137,18 @@ function actRoute_(r) {
 }
 /* شغّليها مرة واحدة لمنح إذن إرسال البريد */
 function trgAuthorize() { trgSheet_(); Logger.log('المتبقي من رسائل اليوم: ' + MailApp.getRemainingDailyQuota()); }
+
+// لمديرة المركز: المشرفات اللاتي اخترن مركزها (عدا الإشراف الإداري)
+function centerSups_(acc) {
+  const x = mycSplit_(acc.name), seen = {}, out = [];
+  if (!ss_().getSheetByName(MYC_SHEET_)) return out;
+  mycAll_(mycSheet_()).forEach(r => {
+    const u = String(r[3]).trim().toLowerCase();
+    if (!u || seen[u] || !tpMatch1_({ name: String(r[0]).trim(), period: String(r[1]).trim() }, x.name, x.period)) return;
+    const p = profileOf_(u);
+    if (p.unit === IDARI_UNIT) return;
+    seen[u] = 1;
+    out.push({ name: p.name, title: p.unit === SGH_UNIT ? 'مشرفة تحفيظ الصغار' : 'المشرفة التعليمية' });
+  });
+  return out;
+}
