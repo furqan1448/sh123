@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>وحدة شؤون الموظفات — منظومة مكتب إشراف الداخل</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="topbar"><img class="logo" src="furqan-logo.png" alt="شعار فرقان"><h1>وحدة شؤون الموظفات</h1></div>
+<div class="wrap">
+  <div id="loginView" class="card" style="max-width:420px;margin:30px auto">
+    <h2>تسجيل الدخول</h2>
+    <label for="un">اسم المستخدم</label><select id="un"><option value="">جارِ تحميل الأسماء...</option></select>
+    <label for="pw">كلمة المرور</label><input id="pw" type="password">
+    <button class="btn block" onclick="hrLogin(this)">دخول</button>
+    <p style="text-align:center"><a class="lnk" href="index.html">الرئيسية</a></p>
+  </div>
+  <div id="homeView" class="hidden">
+    <div class="grid">
+      <button class="tile" onclick="hrTeachers()"><b>بيانات المعلمات</b></button>
+      <button class="tile" onclick="hrStaff()"><b>بيانات الموظفات</b></button>
+    </div>
+    <p style="text-align:center"><button class="btn light" onclick="hrLogout()">تسجيل الخروج</button></p>
+  </div>
+  <div id="tpView" class="hidden"><button class="back" onclick="hrShow('homeView')">← رجوع</button><div class="card"><h2>بيانات المعلمات</h2><div id="tpBox"></div></div></div>
+  <div id="stView" class="hidden">
+    <button class="back" onclick="hrShow('homeView')">← رجوع</button>
+    <div class="card">
+      <h2>بيانات الموظفات</h2>
+      <label for="stCenter">اسم المركز</label><select id="stCenter" onchange="hrPick()"></select>
+      <label for="stPer">الفترة</label><select id="stPer" onchange="hrPick()"><option value="">بدون تحديد</option><option>صباحي</option><option>مسائي</option></select>
+      <div id="stBody" class="hidden">
+        <p class="rp-hint" id="stInfo"></p>
+        <label for="stGuard">الحارس</label><input id="stGuard">
+        <label for="stAdm">الهيئة الإدارية (في كل سطر: المسمى: الاسم)</label><textarea id="stAdm" rows="6"></textarea>
+        <label for="stWork">العاملات (كل اسم في سطر)</label><textarea id="stWork" rows="4"></textarea>
+        <label for="stTch">المعلمات (كل اسم في سطر)</label><textarea id="stTch" rows="8"></textarea>
+        <button class="btn block" onclick="hrSave(this)">حفظ</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="logo-config.js"></script>
+<script src="config.js"></script>
+<script src="doc-xlsx.js"></script>
+<script src="idari-print.js"></script>
+<script src="export.js"></script>
+<script src="teacher-profile.js"></script>
+<script src="affairs.js"></script>
+</body>
+</html>

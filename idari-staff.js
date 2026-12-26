@@ -27,7 +27,7 @@ function stfShow() {
   imRowsSet('sfWork', st.work, false, 3);
   imRowsSet('sfTch', st.tch, false, 3);
   stfSnap = JSON.stringify(stfGet());
-  $('sfStatus').textContent = rec ? '✔ توجد أسماء محفوظة، ويمكن تعديلها.' : 'لا توجد أسماء محفوظة بعد.';
+  $('sfStatus').textContent = rec ? '✔ توجد أسماء محفوظة، ويمكن تعديلها.' + (rec.by ? ' آخر تعديل: ' + rec.by : '') : 'لا توجد أسماء محفوظة بعد.';
 }
 function stfCenterChanged() {
   const center = $('sfCenter').value, period = periodGet('sfPeriod');

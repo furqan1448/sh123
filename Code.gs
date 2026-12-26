@@ -30,6 +30,8 @@ const SHEET = {
 const DEFAULT_UNIT = 'وحدة الإشراف التربوي';
 const SGH_UNIT = 'وحدة تحفيظ الصغار';   // تُكتب بهذا النص في عمود «الوحدة» لمشرفات تحفيظ الصغار ومديرة وحدتهن
 const IDARI_UNIT = 'وحدة الإشراف الإداري';   // تُكتب بهذا النص في عمود «الوحدة» لمشرفات الإشراف الإداري ومديرة وحدتهن   // وحدة السجلات القديمة والمستخدمات اللاتي لم تُكتب لهن وحدة
+const HR_UNIT = 'وحدة شؤون الموظفات';
+function editorLabel_(u) { const p = profileOf_(u); return (p.unit === HR_UNIT ? HR_UNIT + ': ' : 'المشرفة ') + p.name; }
 const ALL_UNITS = 'الكل';   // إذا كتبتِ «الكل» في وحدة مديرة الوحدات ترى كل الوحدات
 const OWNER_HEADERS = ['المسجِّلة', 'الوحدة'];
 
@@ -1860,7 +1862,7 @@ const TP_COLS = [['tid', 'Teacher ID'], ['name', 'الاسم الرباعي'], [
   ['qual', 'المؤهل العلمي'], ['major', 'التخصص'], ['qq', 'المؤهل في القرآن الكريم'], ['hifz', 'مقدار الحفظ (بالأجزاء)'], ['ijaza', 'الإجازة في القرآن الكريم'], ['exp', 'عدد سنوات الخبرة في التدريس'],
   ['skills', 'مهارات تمتلكها المعلمة'], ['other', 'خبرات أخرى'],
   ['center', 'المركز'], ['period', 'الفترة'], ['cat', 'فئة التدريس'],
-  ['at', 'آخر تحديث'], ['more', 'مراكز أخرى'], ['status', 'حالة المعلمة']];   // «مراكز أخرى» في آخر عمود (لا تُزاح البيانات المحفوظة)
+  ['at', 'آخر تحديث'], ['more', 'مراكز أخرى'], ['status', 'حالة المعلمة'], ['by', 'آخر تعديل بواسطة']];   // «مراكز أخرى» في آخر عمود (لا تُزاح البيانات المحفوظة)
 const TP_REQ = { name: 'الاسم الرباعي', nid: 'رقم الهوية / الإقامة', nat: 'الجنسية', qual: 'المؤهل العلمي', hifz: 'مقدار الحفظ', center: 'المركز', period: 'الفترة' };
 function tpSheet_() {
   const ss = ss_();
@@ -1889,7 +1891,7 @@ function tpAll_() {
   return out;
 }
 function tpGet_(tid) { return tpAll_().find(p => p.tid === String(tid)) || null; }
-function tpSave_(t, r) {
+function tpSave_(t, r, by) {
   const d = r.data || {}, cut = (v, n) => String(v == null ? '' : v).replace(/[\r\n]+/g, ' ').trim().slice(0, n || 200);
   const o = {};
   TP_COLS.forEach(k => o[k[0]] = cut(d[k[0]], k[0] === 'skills' || k[0] === 'other' ? 1000 : 200));
@@ -1910,7 +1912,7 @@ function tpSave_(t, r) {
   o.nid = o.nid.replace(/[٠-٩]/g, ch => '٠١٢٣٤٥٦٧٨٩'.indexOf(ch)).replace(/\D/g, '');
   Object.keys(TP_REQ).forEach(k => { if (!o[k]) throw new Error('أكملي خانة «' + TP_REQ[k] + '»'); });
   if (o.nid.length !== 10) throw new Error('رقم الهوية / الإقامة يتكون من ١٠ أرقام');
-  o.tid = t.id; o.phone = t.phone; o.at = nowStr_();
+  o.tid = t.id; o.phone = t.phone; o.at = nowStr_(); o.by = by || 'المعلمة';
   o.status = (tpGet_(t.id) || {}).status || 'على رأس العمل';   // الحالة تحددها المشرفة
   const sh = tpSheet_(), row = TP_COLS.map(k => o[k[0]]);
   const n = sh.getLastRow() - 1, ids = n > 0 ? sh.getRange(2, 1, n, 1).getDisplayValues() : [];
@@ -1948,11 +1950,12 @@ function tpForCenter_(acc) {
 // للمشرفة: معلمات المراكز المشرفة عليها (عدا الإشراف الإداري)
 function tpForSup_(username) {
   if (profileOf_(username).unit === IDARI_UNIT) throw new Error('بيانات المعلمات غير متاحة لوحدة الإشراف الإداري');
-  const mine = myCentersGet_(username).map(mycSplit_);
-  if (!mine.length) return { ok: true, data: [], noCenters: true };
+  const hr = profileOf_(username).unit === HR_UNIT;   // شؤون الموظفات: كل المعلمات
+  const mine = hr ? [] : myCentersGet_(username).map(mycSplit_);
+  if (!hr && !mine.length) return { ok: true, data: [], noCenters: true };
   const out = [];
   tpAll_().forEach(p => {   // المعلمة تظهر تحت كل مركز من مراكز المشرفة تعمل فيه
-    tpCenters_(p).forEach(c => { if (mine.some(m => tpMatch1_(c, m.name, m.period))) out.push(Object.assign({}, p, { gc: c.name, gp: c.period })); });
+    tpCenters_(p).forEach(c => { if (hr || mine.some(m => tpMatch1_(c, m.name, m.period))) out.push(Object.assign({}, p, { gc: c.name, gp: c.period })); });
   });
   return { ok: true, data: out.sort((a, b) => a.gc.localeCompare(b.gc, 'ar') || a.name.localeCompare(b.name, 'ar')) };
 }
@@ -1972,11 +1975,14 @@ function tpSupEdit_(r) {
     if (d[k] != null) row[TP_COLS.findIndex(c => c[0] === k)] = String(d[k]).replace(/[\r\n]+/g, ' ').trim().slice(0, 200);
   });
   if (!row[1]) throw new Error('اكتبي اسم المعلمة');
+  row[TP_COLS.findIndex(c => c[0] === 'by')] = editorLabel_(r.username);
+  row[TP_COLS.findIndex(c => c[0] === 'at')] = nowStr_();
   rg.setNumberFormat('@').setValues([row]);
   CacheService.getScriptCache().remove('tp_v3');
   return { ok: true };
 }
 function tpSupDelete_(r) {
+  if (profileOf_(r.username).unit === HR_UNIT) throw new Error('الحذف من صلاحية المشرفة فقط');
   const x = tpSupRow_(r), row = x.sh.getRange(x.at, 1, 1, TP_COLS.length).getDisplayValues()[0];
   const ss = ss_(), bin = ss.getSheetByName('بيانات معلمات محذوفة') || ss.insertSheet('بيانات معلمات محذوفة');
   bin.appendRow(row.map(v => "'" + v).concat([String(r.username || ''), nowStr_()]));   // نسخة احتياطية للاسترجاع
@@ -3020,10 +3026,10 @@ function myCentersSave_(r) {
 /* ============ «بيانات الموظفات» (الإشراف الإداري) ============
    ورقة «بيانات الموظفات» تُنشأ تلقائياً: صف لكل مركز وفترة، وتشترك فيها مشرفات الإشراف الإداري. */
 const STAFF_SHEET_ = 'بيانات الموظفات';
-const STAFF_HEAD_ = ['اسم المركز', 'الفترة', 'البيانات', 'آخر تحديث', 'اسم المستخدم'];
+const STAFF_HEAD_ = ['اسم المركز', 'الفترة', 'البيانات', 'آخر تحديث', 'اسم المستخدم', 'عدّلتها'];
 function staffUser_(r) {
   const me = profileOf_(r.username);
-  if (me.unit !== IDARI_UNIT) throw new Error('بيانات الموظفات خاصة بـ' + IDARI_UNIT);
+  if (me.unit !== IDARI_UNIT && me.unit !== HR_UNIT) throw new Error('لا تملكين صلاحية بيانات الموظفات');
   return me;
 }
 function staffGet_(r) {
@@ -3033,7 +3039,7 @@ function staffGet_(r) {
   return sh.getRange(2, 1, sh.getLastRow() - 1, STAFF_HEAD_.length).getDisplayValues().filter(x => x[0]).map(x => {
     let staff = {};
     try { staff = JSON.parse(x[2] || '{}'); } catch (e) {}
-    return { center: x[0], period: x[1], staff: staff };
+    return { center: x[0], period: x[1], staff: staff, at: x[3], by: x[5] };
   });
 }
 function staffSave_(r) {
@@ -3062,6 +3068,7 @@ function staffSave_(r) {
   let row = last + 1;
   keys.forEach((k, i) => { if (k[0] === center && k[1] === period) row = i + 2; });
   const at = Utilities.formatDate(new Date(), 'Asia/Riyadh', 'yyyy-MM-dd HH:mm');
-  sh.getRange(row, 1, 1, STAFF_HEAD_.length).setNumberFormat('@').setValues([[center, period, JSON.stringify(staff), at, me.username]]);
-  return { ok: true, data: { center: center, period: period, staff: staff } };
+  sh.getRange(row, 1, 1, STAFF_HEAD_.length).setNumberFormat('@').setValues([[center, period, JSON.stringify(staff), at, me.username, editorLabel_(r.username)]]);
+  sh.getRange(1, 1, 1, STAFF_HEAD_.length).setValues([STAFF_HEAD_]);
+  return { ok: true, data: { center: center, period: period, staff: staff, at: at, by: editorLabel_(r.username) } };
 }

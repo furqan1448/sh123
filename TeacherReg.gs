@@ -81,7 +81,7 @@ function supSave_(r) {
     data.more = String(old.more || '').split('؛').map(x => x.trim()).filter(x => x && cKey_(tpItemSplit_(x).name) !== cKey_(pick.name))
       .concat(pick.name + ' - الفترة ' + d.period + (d.cat ? ' (فئة التدريس: ' + d.cat + ')' : '')).join('؛ ');
   }
-  const saved = tpSave_(t, { data: data }).data;   // يتحقق من الخانات المطلوبة
+  const saved = tpSave_(t, { data: data }, editorLabel_(r.username)).data;   // يتحقق من الخانات المطلوبة
   if (isNew) {
     const sh = taSheet_(), code = String(Math.floor(1000 + Math.random() * 9000));
     const row = [nowStr_(), phone, code, t.id, saved.name, saved.cat, saved.center, saved.period, TA_ST_CHECK, nowStr_()];

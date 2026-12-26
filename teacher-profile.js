@@ -264,8 +264,9 @@ function tpCard(p) {
   return '<div class="tp-card' + (p.src === 'form' ? ' tp-form' : '') + '"><div class="tp-row" onclick="tpDocOpen(' + i + ')"><div class="tp-av">' + esc(ini) + '</div><div class="tp-hd"><b>' + esc(p.name) + '</b><small>' +
     sub + '</small></div>' +
     (p.src === 'form' ? '' : '<span class="tp-st' + (p.status === 'إجازة' ? ' off' : '') + '">' + esc(p.status || 'على رأس العمل') + '</span>') +
+    (p.by ? '<small style="color:var(--muted)">آخر تعديل: ' + esc(p.by) + '</small>' : '') +
     '<button type="button" class="btn light tp-open">عرض الاستمارة</button>' +
-    (TP_CTX.canEdit && p.src !== 'form' ? '<button type="button" class="btn light tp-open" onclick="event.stopPropagation();tpEdit(' + i + ')">تعديل</button><button type="button" class="btn light tp-open tp-del" onclick="event.stopPropagation();tpDel(' + i + ')">حذف</button>' : '') + '</div></div>';
+    (TP_CTX.canEdit && p.src !== 'form' ? '<button type="button" class="btn light tp-open" onclick="event.stopPropagation();tpEdit(' + i + ')">تعديل</button>' + (TP_CTX.noDel ? '' : '<button type="button" class="btn light tp-open tp-del" onclick="event.stopPropagation();tpDel(' + i + ')">حذف</button>') + '' : '') + '</div></div>';
 }
 /* ---------- تعديل وحذف المشرفة ---------- */
 document.head.insertAdjacentHTML('beforeend', '<style>.tp-row{flex-wrap:wrap}.tp-st{background:#e7f4ec;color:#1f7a4d;border-radius:20px;padding:2px 12px;font-size:12px;font-weight:700}.tp-st.off{background:#fbf0d9;color:#8a5a00}.tp-del{color:#b3261e}.tp-dlg{border:0;border-radius:16px;padding:20px;width:min(440px,92vw);margin:auto;direction:rtl}.tp-dlg::backdrop{background:rgba(0,0,0,.45)}.tp-dlg label{display:block;font-size:13px;font-weight:700;margin:8px 0 3px}.tp-dlg input,.tp-dlg select{width:100%;padding:8px;border:1px solid #ddd;border-radius:8px;font:inherit}.tp-acts{display:flex;gap:8px;margin-top:16px}.tp-acts .btn{flex:1}</style>');
