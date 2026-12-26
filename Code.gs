@@ -1971,8 +1971,15 @@ function tpSupRow_(r) {
 function tpSupEdit_(r) {
   const x = tpSupRow_(r), d = r.data || {};
   const rg = x.sh.getRange(x.at, 1, 1, TP_COLS.length), row = rg.getDisplayValues()[0];
-  ['name', 'nid', 'qual', 'major', 'hifz', 'center', 'period', 'cat', 'status'].forEach(k => {
-    if (d[k] != null) row[TP_COLS.findIndex(c => c[0] === k)] = String(d[k]).replace(/[\r\n]+/g, ' ').trim().slice(0, 200);
+  const cut = (v, n) => String(v == null ? '' : v).replace(/[\r\n]+/g, ' ').trim().slice(0, n || 200);
+  const o = Object.assign({}, d);
+  if (o.center) { const c = mycSplit_(o.center); o.center = c.name; if (!o.period) o.period = c.period; }
+  if (Array.isArray(o.more)) o.more = o.more.map(m => {
+    const name = mycSplit_(m.center).name, per = cut(m.period || mycSplit_(m.center).period, 40), cat = cut(m.cat, 60).replace(/[()]/g, '');
+    return name ? name + (per ? ' - الفترة ' + per : '') + (cat ? ' (فئة التدريس: ' + cat + ')' : '') : '';
+  }).filter(Boolean).slice(0, 6).join('؛ ');
+  TP_COLS.forEach((c, i) => {   // كل خانات التسجيل، عدا المعرّف والجوال (مرتبطان بدخول المعلمة)
+    if (['tid', 'phone', 'at', 'by'].indexOf(c[0]) < 0 && o[c[0]] != null) row[i] = cut(o[c[0]], ['skills', 'other', 'more'].indexOf(c[0]) > -1 ? 1000 : 200);
   });
   if (!row[1]) throw new Error('اكتبي اسم المعلمة');
   row[TP_COLS.findIndex(c => c[0] === 'by')] = editorLabel_(r.username);

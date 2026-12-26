@@ -270,24 +270,44 @@ function tpCard(p) {
 }
 /* ---------- تعديل وحذف المشرفة ---------- */
 document.head.insertAdjacentHTML('beforeend', '<style>.tp-row{flex-wrap:wrap}.tp-st{background:#e7f4ec;color:#1f7a4d;border-radius:20px;padding:2px 12px;font-size:12px;font-weight:700}.tp-st.off{background:#fbf0d9;color:#8a5a00}.tp-del{color:#b3261e}.tp-dlg{border:0;border-radius:16px;padding:20px;width:min(440px,92vw);margin:auto;direction:rtl}.tp-dlg::backdrop{background:rgba(0,0,0,.45)}.tp-dlg label{display:block;font-size:13px;font-weight:700;margin:8px 0 3px}.tp-dlg input,.tp-dlg select{width:100%;padding:8px;border:1px solid #ddd;border-radius:8px;font:inherit}.tp-acts{display:flex;gap:8px;margin-top:16px}.tp-acts .btn{flex:1}</style>');
-const TP_EDIT = [['name', 'الاسم الرباعي'], ['nid', 'رقم الهوية / الإقامة'], ['qual', 'المؤهل العلمي'], ['major', 'التخصص'], ['hifz', 'مقدار الحفظ'], ['center', 'المركز'], ['period', 'الفترة'], ['cat', 'فئة التدريس']];
 async function tpReload() {
   const out = await api('tchProfiles'); TP_LIST = out.data || [];
   try { sessionStorage.setItem('tp_list_' + (TP_CTX.who || ''), JSON.stringify(TP_LIST)); } catch (e) {}
   tpRenderList();
 }
-function tpEdit(i) {
+// نافذة التعديل: نفس خانات تسجيل المعلمة كاملة (رقم الجوال للعرض فقط لأنه مرتبط بدخولها)
+async function tpEdit(i) {
   const p = tpAllV()[i]; if (!p) return;
+  if (!TP_CENTERS.length) {
+    try { TP_CENTERS = (await api('getLists')).data.centers || []; } catch (e) { return toast(e.message, false); }
+  }
+  tpDraftOff = true;
   const d = document.createElement('dialog'); d.className = 'tp-dlg';
-  d.innerHTML = '<h3>تعديل بيانات المعلمة</h3>' + TP_EDIT.map(f => '<label>' + f[1] + '<input data-k="' + f[0] + '"></label>').join('') +
-    '<label>حالة المعلمة<select data-k="status"><option>على رأس العمل</option><option>إجازة</option></select></label>' +
+  d.style.width = 'min(760px,94vw)';
+  d.innerHTML = '<h3>تعديل بيانات المعلمة</h3>' + tpFormHtml() +
+    '<label for="tp_status">حالة المعلمة</label><select id="tp_status"><option>على رأس العمل</option><option>إجازة</option></select>' +
     '<div class="tp-acts"><button type="button" class="btn" data-ok>حفظ</button><button type="button" class="btn light" data-x>إلغاء</button></div>';
   document.body.appendChild(d);
-  d.querySelectorAll('[data-k]').forEach(el => el.value = p[el.dataset.k] || (el.dataset.k === 'status' ? 'على رأس العمل' : ''));
+  const get = k => d.querySelector('#tp_' + k);
+  get('center').innerHTML = centerOpts(TP_CENTERS, 'اختاري المركز', null);
+  TP_KEYS.forEach(f => {
+    const el = get(f.k), v = p[f.k] || '';
+    if (!el || f.center) return;
+    if (el.type === 'date' && v && !/^\d{4}-\d{2}-\d{2}$/.test(v)) el.type = 'text';
+    if (el.tagName === 'SELECT' && v && ![...el.options].some(o => o.value === v)) el.add(new Option(v, v));
+    el.value = v;
+  });
+  if (p.center) {
+    const c = tpFindCenter(p.center, p.period);
+    if (![...get('center').options].some(o => o.value === c)) get('center').add(new Option(c, c));
+    get('center').value = c;
+  }
+  tpMoreSet(p.more);
+  get('status').value = p.status || 'على رأس العمل';
   d.addEventListener('close', () => d.remove());
   d.querySelector('[data-x]').onclick = () => d.close();
   d.querySelector('[data-ok]').onclick = async e => {
-    const data = {}; d.querySelectorAll('[data-k]').forEach(el => data[el.dataset.k] = el.value.trim());
+    const data = tpCollect(); delete data.phone; data.status = get('status').value;
     const btn = e.currentTarget; setBtnBusy(btn, true, 'جارِ الحفظ...');
     try { await api('tchEdit', { tid: p.tid, data }); d.close(); toast('تم الحفظ'); await tpReload(); }
     catch (err) { toast(err.message, false); setBtnBusy(btn, false); }
@@ -335,7 +355,7 @@ function tpDocHtml(p) {
   };
   return '<div class="im-page tpd"><img class="idc-lh" src="' + ID_LETTERHEAD + '" width="2000" height="351" alt=""><div class="idc-body">' +
     '<div class="idc-title">استمارة بيانات معلمة</div>' + secs.map(tbl).join('') +
-    '<div class="tpd-at">' + (p.src === 'form' ? 'لم تسجّل المعلمة بياناتها بعد — البيانات مأخوذة من ' + esc(p.srcLabel || 'آخر استمارة عبّأتها المشرفة') : 'آخر تحديث من المعلمة: ' + tpAt(p.at)) + '</div></div></div>';
+    '<div class="tpd-at">' + (p.src === 'form' ? 'لم تسجّل المعلمة بياناتها بعد — البيانات مأخوذة من ' + esc(p.srcLabel || 'آخر استمارة عبّأتها المشرفة') : 'آخر تحديث' + (p.by ? ' (' + esc(p.by) + ')' : '') + ': ' + tpAt(p.at)) + '</div></div></div>';
 }
 let TP_DOC = null;
 function tpDocOpen(i) {
