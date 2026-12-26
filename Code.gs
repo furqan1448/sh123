@@ -321,6 +321,8 @@ function route_(r) {
     case 'teacherPhone': return { ok: true, phone: teacherPhoneById_(r.tid) };   // جوال المعلمة لتنبيهها في واتساب بعد إرسال التقرير
     case 'teacherDir': return { ok: true, data: certRows_(false).map(t => ({ id: t.id, name: t.name })) };
     case 'tchProfiles': return tpForSup_(r.username);
+    case 'tchEdit': return withLock_(() => tpSupEdit_(r));
+    case 'tchDelete': return withLock_(() => tpSupDelete_(r));
     case 'tpLookup': return tpLookup_(r);
     case 'getMgrEvals': return { ok: true, data: meForSup_() };   // تقييمات المديرات للمعلمات (خلاصة التقارير)   // استيراد بيانات المعلمة في الاستمارات   // بيانات المعلمات في المراكز المشرفة عليها
     case 'getReports': return { ok: true, data: getReportsFor_(r.username) };
@@ -1856,7 +1858,7 @@ const TP_COLS = [['tid', 'Teacher ID'], ['name', 'الاسم الرباعي'], [
   ['qual', 'المؤهل العلمي'], ['major', 'التخصص'], ['qq', 'المؤهل في القرآن الكريم'], ['hifz', 'مقدار الحفظ (بالأجزاء)'], ['ijaza', 'الإجازة في القرآن الكريم'], ['exp', 'عدد سنوات الخبرة في التدريس'],
   ['skills', 'مهارات تمتلكها المعلمة'], ['other', 'خبرات أخرى'],
   ['center', 'المركز'], ['period', 'الفترة'], ['cat', 'فئة التدريس'],
-  ['at', 'آخر تحديث'], ['more', 'مراكز أخرى']];   // «مراكز أخرى» في آخر عمود (لا تُزاح البيانات المحفوظة)
+  ['at', 'آخر تحديث'], ['more', 'مراكز أخرى'], ['status', 'حالة المعلمة']];   // «مراكز أخرى» في آخر عمود (لا تُزاح البيانات المحفوظة)
 const TP_REQ = { name: 'الاسم الرباعي', nid: 'رقم الهوية / الإقامة', nat: 'الجنسية', qual: 'المؤهل العلمي', hifz: 'مقدار الحفظ', center: 'المركز', period: 'الفترة' };
 function tpSheet_() {
   const ss = ss_();
@@ -1876,12 +1878,12 @@ function tpSheet_() {
   return sh;
 }
 function tpAll_() {
-  const c = CacheService.getScriptCache(), hit = c.get('tp_v2');
+  const c = CacheService.getScriptCache(), hit = c.get('tp_v3');
   if (hit) { try { return JSON.parse(hit); } catch (e) {} }
   const sh = ss_().getSheetByName(TP_SHEET);
   const v = sh && sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, TP_COLS.length).getDisplayValues() : [];
   const out = v.filter(r => String(r[0]).trim()).map(r => { const o = {}; TP_COLS.forEach((k, i) => o[k[0]] = String(r[i] == null ? '' : r[i]).trim()); return o; });
-  try { c.put('tp_v2', JSON.stringify(out), 300); } catch (e) {}
+  try { c.put('tp_v3', JSON.stringify(out), 300); } catch (e) {}
   return out;
 }
 function tpGet_(tid) { return tpAll_().find(p => p.tid === String(tid)) || null; }
@@ -1907,13 +1909,14 @@ function tpSave_(t, r) {
   Object.keys(TP_REQ).forEach(k => { if (!o[k]) throw new Error('أكملي خانة «' + TP_REQ[k] + '»'); });
   if (o.nid.length !== 10) throw new Error('رقم الهوية / الإقامة يتكون من ١٠ أرقام');
   o.tid = t.id; o.phone = t.phone; o.at = nowStr_();
+  o.status = (tpGet_(t.id) || {}).status || 'على رأس العمل';   // الحالة تحددها المشرفة
   const sh = tpSheet_(), row = TP_COLS.map(k => o[k[0]]);
   const n = sh.getLastRow() - 1, ids = n > 0 ? sh.getRange(2, 1, n, 1).getDisplayValues() : [];
   let at = -1;
   for (let i = 0; i < ids.length; i++) if (String(ids[i][0]).trim() === t.id) { at = i + 2; break; }
   if (at < 0) at = sh.getLastRow() + 1;
   sh.getRange(at, 1, 1, row.length).setNumberFormat('@').setValues([row]);
-  try { CacheService.getScriptCache().remove('tp_v2'); } catch (e) {}
+  try { CacheService.getScriptCache().remove('tp_v3'); } catch (e) {}
   return { ok: true, data: o };
 }
 // هل المعلمة تابعة لهذا المركز؟ (الاسم بعد التوحيد، والفترة إن كانت محددة في الطرفين)
@@ -1950,6 +1953,34 @@ function tpForSup_(username) {
     tpCenters_(p).forEach(c => { if (mine.some(m => tpMatch1_(c, m.name, m.period))) out.push(Object.assign({}, p, { gc: c.name, gp: c.period })); });
   });
   return { ok: true, data: out.sort((a, b) => a.gc.localeCompare(b.gc, 'ar') || a.name.localeCompare(b.name, 'ar')) };
+}
+// تعديل وحذف بيانات المعلمة من المشرفة (لمعلمات مراكزها فقط)
+function tpSupRow_(r) {
+  const tid = String(r.tid || '').trim();
+  if (!tpForSup_(r.username).data.some(p => p.tid === tid)) throw new Error('هذه المعلمة ليست ضمن مراكزك');
+  const sh = tpSheet_(), ids = sh.getRange(2, 1, Math.max(1, sh.getLastRow() - 1), 1).getDisplayValues();
+  const i = ids.findIndex(x => String(x[0]).trim() === tid);
+  if (i < 0) throw new Error('لم يتم العثور على بيانات المعلمة');
+  return { sh: sh, at: i + 2 };
+}
+function tpSupEdit_(r) {
+  const x = tpSupRow_(r), d = r.data || {};
+  const rg = x.sh.getRange(x.at, 1, 1, TP_COLS.length), row = rg.getDisplayValues()[0];
+  ['name', 'nid', 'qual', 'major', 'hifz', 'center', 'period', 'cat', 'status'].forEach(k => {
+    if (d[k] != null) row[TP_COLS.findIndex(c => c[0] === k)] = String(d[k]).replace(/[\r\n]+/g, ' ').trim().slice(0, 200);
+  });
+  if (!row[1]) throw new Error('اكتبي اسم المعلمة');
+  rg.setNumberFormat('@').setValues([row]);
+  CacheService.getScriptCache().remove('tp_v3');
+  return { ok: true };
+}
+function tpSupDelete_(r) {
+  const x = tpSupRow_(r), row = x.sh.getRange(x.at, 1, 1, TP_COLS.length).getDisplayValues()[0];
+  const ss = ss_(), bin = ss.getSheetByName('بيانات معلمات محذوفة') || ss.insertSheet('بيانات معلمات محذوفة');
+  bin.appendRow(row.map(v => "'" + v).concat([String(r.username || ''), nowStr_()]));   // نسخة احتياطية للاسترجاع
+  x.sh.deleteRow(x.at);
+  CacheService.getScriptCache().remove('tp_v3');
+  return { ok: true };
 }
 // بيانات المعلمة لاستيرادها في استمارات المشرفة (الإشراف التربوي وتحفيظ الصغار): بمعرّفها أو باسمها
 function tpLookup_(r) {

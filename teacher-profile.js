@@ -263,7 +263,41 @@ function tpCard(p) {
     : (p.cat ? esc(p.cat) : 'معلمة') + (TP_CTX.byCenter ? '' : ' — الفترة ' + esc(p.period)) + ' — الجوال: <span dir="ltr">' + esc(tpD(p.phone)) + '</span>';
   return '<div class="tp-card' + (p.src === 'form' ? ' tp-form' : '') + '"><div class="tp-row" onclick="tpDocOpen(' + i + ')"><div class="tp-av">' + esc(ini) + '</div><div class="tp-hd"><b>' + esc(p.name) + '</b><small>' +
     sub + '</small></div>' +
-    '<button type="button" class="btn light tp-open">عرض الاستمارة</button></div></div>';
+    (p.src === 'form' ? '' : '<span class="tp-st' + (p.status === 'إجازة' ? ' off' : '') + '">' + esc(p.status || 'على رأس العمل') + '</span>') +
+    '<button type="button" class="btn light tp-open">عرض الاستمارة</button>' +
+    (TP_CTX.canEdit && p.src !== 'form' ? '<button type="button" class="btn light tp-open" onclick="event.stopPropagation();tpEdit(' + i + ')">تعديل</button><button type="button" class="btn light tp-open tp-del" onclick="event.stopPropagation();tpDel(' + i + ')">حذف</button>' : '') + '</div></div>';
+}
+/* ---------- تعديل وحذف المشرفة ---------- */
+document.head.insertAdjacentHTML('beforeend', '<style>.tp-row{flex-wrap:wrap}.tp-st{background:#e7f4ec;color:#1f7a4d;border-radius:20px;padding:2px 12px;font-size:12px;font-weight:700}.tp-st.off{background:#fbf0d9;color:#8a5a00}.tp-del{color:#b3261e}.tp-dlg{border:0;border-radius:16px;padding:20px;width:min(440px,92vw);margin:auto;direction:rtl}.tp-dlg::backdrop{background:rgba(0,0,0,.45)}.tp-dlg label{display:block;font-size:13px;font-weight:700;margin:8px 0 3px}.tp-dlg input,.tp-dlg select{width:100%;padding:8px;border:1px solid #ddd;border-radius:8px;font:inherit}.tp-acts{display:flex;gap:8px;margin-top:16px}.tp-acts .btn{flex:1}</style>');
+const TP_EDIT = [['name', 'الاسم الرباعي'], ['nid', 'رقم الهوية / الإقامة'], ['qual', 'المؤهل العلمي'], ['major', 'التخصص'], ['hifz', 'مقدار الحفظ'], ['center', 'المركز'], ['period', 'الفترة'], ['cat', 'فئة التدريس']];
+async function tpReload() {
+  const out = await api('tchProfiles'); TP_LIST = out.data || [];
+  try { sessionStorage.setItem('tp_list_' + (TP_CTX.who || ''), JSON.stringify(TP_LIST)); } catch (e) {}
+  tpRenderList();
+}
+function tpEdit(i) {
+  const p = tpAllV()[i]; if (!p) return;
+  const d = document.createElement('dialog'); d.className = 'tp-dlg';
+  d.innerHTML = '<h3>تعديل بيانات المعلمة</h3>' + TP_EDIT.map(f => '<label>' + f[1] + '<input data-k="' + f[0] + '"></label>').join('') +
+    '<label>حالة المعلمة<select data-k="status"><option>على رأس العمل</option><option>إجازة</option></select></label>' +
+    '<div class="tp-acts"><button type="button" class="btn" data-ok>حفظ</button><button type="button" class="btn light" data-x>إلغاء</button></div>';
+  document.body.appendChild(d);
+  d.querySelectorAll('[data-k]').forEach(el => el.value = p[el.dataset.k] || (el.dataset.k === 'status' ? 'على رأس العمل' : ''));
+  d.addEventListener('close', () => d.remove());
+  d.querySelector('[data-x]').onclick = () => d.close();
+  d.querySelector('[data-ok]').onclick = async e => {
+    const data = {}; d.querySelectorAll('[data-k]').forEach(el => data[el.dataset.k] = el.value.trim());
+    const btn = e.currentTarget; setBtnBusy(btn, true, 'جارِ الحفظ...');
+    try { await api('tchEdit', { tid: p.tid, data }); d.close(); toast('تم الحفظ'); await tpReload(); }
+    catch (err) { toast(err.message, false); setBtnBusy(btn, false); }
+  };
+  d.showModal();
+}
+async function tpDel(i) {
+  const p = tpAllV()[i];
+  if (!p || !confirm('حذف بيانات المعلمة «' + p.name + '»؟')) return;
+  try { await api('tchDelete', { tid: p.tid }); toast('تم الحذف'); await tpReload(); }
+  catch (e) { toast(e.message, false); }
 }
 /* ---------- استمارة بيانات المعلمة (مثل باقي الاستمارات: عرض ثم حفظ PDF أو Excel) ---------- */
 const TPD_CSS = `
@@ -450,7 +484,7 @@ function tpXlsx(btn) {
   const cols = TP_KEYS;
   exRun({ title: TP_CTX.title || 'بيانات المعلمات', file: 'بيانات_المعلمات', landscape: true,
     info: (TP_CTX.who ? [[String(TP_CTX.whoLabel || '').replace(/[:：]\s*$/, ''), TP_CTX.who]] : []).concat([['عدد المعلمات', String(L.length)]]),
-    cols: ['م'].concat(cols.map(f => f.l)).concat(['آخر تحديث']),
-    widths: [6].concat(cols.map(f => f.k === 'name' ? 30 : f.k === 'skills' || f.k === 'other' ? 40 : f.k === 'center' ? 26 : 18)).concat([18]),
-    sections: [{ title: '', rows: L.map((p, i) => [i + 1].concat(cols.map(f => p[f.k] || '')).concat([p.at || ''])) }], totals: [], notes: [] }, btn);
+    cols: ['م'].concat(cols.map(f => f.l)).concat(['حالة المعلمة', 'آخر تحديث']),
+    widths: [6].concat(cols.map(f => f.k === 'name' ? 30 : f.k === 'skills' || f.k === 'other' ? 40 : f.k === 'center' ? 26 : 18)).concat([18, 18]),
+    sections: [{ title: '', rows: L.map((p, i) => [i + 1].concat(cols.map(f => p[f.k] || '')).concat([p.status || 'على رأس العمل', p.at || ''])) }], totals: [], notes: [] }, btn);
 }
