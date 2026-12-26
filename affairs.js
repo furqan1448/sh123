@@ -32,8 +32,25 @@ async function hrStaff() {
   hrShow('stView');
   el('stCenter').innerHTML = centerOpts(HR_CENTERS, 'اختاري المركز');
   el('stBody').classList.add('hidden');
-  try { HR_STAFF = (await api('getStaff')).data || []; hrPick(); }
-  catch (e) { el('stCenter').innerHTML = ''; toast(e.message, false); }   // بلا تحميل لا يُسمح بالحفظ
+  el('stList').innerHTML = '<p class="empty">جارِ التحميل...</p>';
+  try { HR_STAFF = (await api('getStaff')).data || []; hrList(); }
+  catch (e) { el('stCenter').innerHTML = ''; el('stList').innerHTML = ''; toast(e.message, false); }   // بلا تحميل لا يُسمح بالحفظ
+}
+// كل المسجَّل لجميع المراكز
+function hrList() {
+  HR_STAFF.sort((a, b) => a.center.localeCompare(b.center, 'ar'));
+  el('stList').innerHTML = HR_STAFF.map((r, i) => {
+    const s = r.staff || {};
+    const row = (t, L) => L.length ? '<div><b>' + t + ':</b> ' + L.map(esc).join('، ') + '</div>' : '';
+    return '<div style="border-bottom:1px solid #eee;padding:10px 0;line-height:1.9"><b style="color:var(--primary)">' + esc(r.center) + (r.period ? ' (' + esc(r.period) + ')' : '') + '</b>' +
+      row('الحارس', s.guard ? [s.guard] : []) + row('الإداريات', (s.adm || []).map(a => a.t + ' ' + a.n)) + row('العاملات', s.work || []) + row('المعلمات', s.tch || []) +
+      (r.by ? '<small style="color:var(--muted)">آخر تعديل: ' + esc(r.by) + '</small><br>' : '') +
+      '<button type="button" class="btn light" onclick="hrEdit(' + i + ')">تعديل</button></div>';
+  }).join('') || '<p class="empty">لم تُسجَّل بيانات موظفات بعد.</p>';
+}
+function hrEdit(i) {
+  el('stCenter').value = HR_STAFF[i].center; el('stPer').value = HR_STAFF[i].period; hrPick();
+  el('stEdit').scrollIntoView({ behavior: 'smooth' });
 }
 function hrPick() {
   const c = el('stCenter').value;
@@ -53,7 +70,7 @@ async function hrSave(btn) {
   try {
     const d = (await api('saveStaff', { center: el('stCenter').value, period: el('stPer').value, staff: { guard: el('stGuard').value.trim(), adm, work: lines('stWork'), tch: lines('stTch') } })).data;
     HR_STAFF = HR_STAFF.filter(x => !(x.center === d.center && x.period === d.period)).concat(d);
-    hrPick(); toast('تم الحفظ');
+    hrList(); hrPick(); toast('تم الحفظ');
   } catch (e) { toast(e.message, false); }
   finally { setBtnBusy(btn, false); }
 }

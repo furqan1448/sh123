@@ -27,6 +27,11 @@
     <button class="back" onclick="hrShow('homeView')">← رجوع</button>
     <div class="card">
       <h2>بيانات الموظفات</h2>
+      <p class="rp-hint">جميع ما سُجّل في كل المراكز. اضغطي «تعديل» بجانب المركز لتغيير أسمائه.</p>
+      <div id="stList"></div>
+    </div>
+    <div class="card" id="stEdit">
+      <h2>تعديل أو إضافة</h2>
       <label for="stCenter">اسم المركز</label><select id="stCenter" onchange="hrPick()"></select>
       <label for="stPer">الفترة</label><select id="stPer" onchange="hrPick()"><option value="">بدون تحديد</option><option>صباحي</option><option>مسائي</option></select>
       <div id="stBody" class="hidden">
