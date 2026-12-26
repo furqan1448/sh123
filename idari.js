@@ -5,7 +5,7 @@ const VIEW_KEY = 'idari_view', NAME_KEY = 'idari_name', KIND_KEY = 'idari_kind';
 let LISTS = { centers: [], types: [], typesIdari: [] };
 let VISITS = [], IDR = [], idKind = 'visit', idEdit = null;
 
-const ALL_VIEWS = ['loginView', 'homeView', 'visitsView', 'idListView', 'mcView', 'idVisitForm', 'idProgramForm', 'idSuggestForm', 'idMonthlyForm', 'idMgrEvalForm', 'idHallsForm', 'atView', 'mnListView', 'mnForm'];
+const ALL_VIEWS = ['loginView', 'homeView', 'visitsView', 'idListView', 'mcView', 'idVisitForm', 'idProgramForm', 'idSuggestForm', 'idMonthlyForm', 'idMgrEvalForm', 'idHallsForm', 'stfView', 'atView', 'mnListView', 'mnForm'];
 const FORM_OF = { visit: 'idVisitForm', program: 'idProgramForm', suggest: 'idSuggestForm', monthly: 'idMonthlyForm', mgreval: 'idMgrEvalForm', halls: 'idHallsForm' };
 const ID_PFX = { visit: 'iv', program: 'ip', suggest: 'is', monthly: 'im', mgreval: 'me', halls: 'hl' };
 
@@ -52,7 +52,7 @@ function logout() {
   [PW_KEY, USER_KEY, VIEW_KEY, NAME_KEY].forEach(k => localStorage.removeItem(k));
   try { sessionStorage.removeItem(VIEW_KEY); } catch (e) {}
   cacheClear(); clearMySigLocal(); sigRefreshAll();
-  VISITS = []; IDR = [];
+  VISITS = []; IDR = []; STF = [];
   $('un').value = ''; $('pw').value = '';
   show('loginView');
 }
@@ -70,7 +70,7 @@ function fillSelect(id, arr, ph) {
   if (cur && arr.indexOf(cur) > -1) el.value = cur;
 }
 function fillLists() {
-  ['vCenter', 'ivCenter', 'ipCenter', 'imCenter', 'meCenter', 'hlCenter'].forEach(id => fillSelect(id, centersForMe(), centersPh('اختاري المركز')));
+  ['vCenter', 'ivCenter', 'ipCenter', 'imCenter', 'meCenter', 'hlCenter', 'sfCenter'].forEach(id => fillSelect(id, centersForMe(), centersPh('اختاري المركز')));
   fillSelect('fCenter', centersForMe(), 'كل المراكز');
   fillTypes();
   fillVStatus();
@@ -789,22 +789,44 @@ function imUpdateNo() {
   if (!idEdit) $('imVisitNo').value = before + 1;
   hint.textContent = L.length ? 'استماراتكِ السابقة لهذا المركز في هذه الفترة: ' + arD(before) + '، فهذه الزيارة رقم ' + arD(before + 1) + '.' : 'لا توجد استمارات سابقة لهذا المركز في هذه الفترة، فهذه الزيارة الأولى.';
 }
-// استمارة جديدة: تُنسخ أسماء المنسوبات وأسماء من قُيِّمن من آخر استمارة لنفس المركز (والفترة إن وُجدت)
+// استمارة جديدة: أسماء المنسوبات من «بيانات الموظفات» للمركز (وإن لم تُحفظ فمن آخر استمارة له)،
+// وأسماء من قُيِّمن والقاعات من آخر استمارة. ما كتبته المشرفة بيدها لا يُستبدل عند تغيير المركز.
+const IM_NO_STAFF = JSON.stringify({ guard: '', adm: [], work: [], tch: [] });
+let imAuto = { staff: '', gen: {}, ev: '' };
+const IM_STAFF_HINT = 'تظهر الأسماء تلقائياً من «بيانات الموظفات» بعد اختيار المركز.';
 function imCopyFromLast() {
   if (idEdit) return;
   const center = $('imCenter').value, per = periodGet('imPeriod');
-  const st = imStaffGet();
-  if (!center || st.guard || st.adm.length || st.work.length || st.tch.length) return;
+  if (!center) return;
   const L = IDR.filter(r => r.kind === 'monthly' && r.center === center && (!per || String(r.period || '').indexOf(per) > -1))
     .sort((x, y) => (ivHKey(y) + (y.at || '')).localeCompare(ivHKey(x) + (x.at || '')));
-  const last = L[0];
-  if (!last || !last.data) return;
-  imStaffSet(last.data.staff);
-  if (last.data.gen) ['halls', 'used', 'cap'].forEach(k => { const el = $('im' + k[0].toUpperCase() + k.slice(1)); if (!el.value) el.value = last.data.gen[k] || ''; });
+  const data = (L[0] && L[0].data) || {};
+
+  const now = JSON.stringify(imStaffGet());
+  if (now === IM_NO_STAFF || now === imAuto.staff) {
+    const rec = stfFind(center, per);
+    imStaffSet(rec ? rec.staff : data.staff);
+    imAuto.staff = JSON.stringify(imStaffGet());
+    const found = imAuto.staff !== IM_NO_STAFF;
+    $('imStaffSec').open = found;
+    $('imStaffHint').textContent = !found ? 'لا توجد أسماء محفوظة لهذا المركز، أضيفيها من أيقونة «بيانات الموظفات».'
+      : rec ? '✔ الأسماء من «بيانات الموظفات» لهذا المركز.' : '✔ نُسخت الأسماء من آخر استمارة لهذا المركز، ويمكن تعديلها.';
+  }
+
+  ['halls', 'used', 'cap'].forEach(k => {
+    const el = $('im' + k[0].toUpperCase() + k.slice(1));
+    if (!el.value || el.value === imAuto.gen[k]) { el.value = (data.gen && data.gen[k]) || ''; imAuto.gen[k] = el.value; }
+  });
+
   // أسماء من قُيِّمن فقط (بدون الاختيارات والملاحظات)
   const cur = imEvGet();
-  if (!cur.some(e => e.name || e.a.some(Boolean))) imBuildSecs((last.data.ev || []).map(e => ({ k: e.k, name: e.name })));
-  $('imStaffHint').textContent = '✔ نُسخت الأسماء من آخر استمارة لهذا المركز، ويمكن تعديلها.';
+  const names = JSON.stringify(cur.map(e => e.name).filter(Boolean));
+  if (!cur.some(e => e.a.some(Boolean) || e.n.some(Boolean)) && (names === '[]' || names === imAuto.ev)) {
+    const dev = $('imSecs').querySelector('.im-dev'), keep = dev ? dev.value : '';
+    const dev2 = imBuildSecs((data.ev || []).map(e => ({ k: e.k, name: e.name })));
+    if (dev2) dev2.value = keep;
+    imAuto.ev = JSON.stringify(imEvGet().map(e => e.name).filter(Boolean));
+  }
 }
 function imCenterChanged() { imFillMgr(); imUpdateNo(); imCopyFromLast(); }
 
@@ -819,7 +841,8 @@ function imFill(r, edit) {
   document.querySelectorAll('#imVType input').forEach(i => { i.checked = i.value === (d.vtype || ''); });
   $('imMgrName').value = r.mgrName || ''; delete $('imMgrName').dataset.auto;
   $('imMgrStatus').textContent = ''; $('imVisitNoHint').textContent = '';
-  $('imStaffHint').textContent = 'تُنسخ الأسماء تلقائياً من آخر استمارة لهذا المركز، ويمكن تعديلها.';
+  $('imStaffHint').textContent = IM_STAFF_HINT;
+  imAuto = { staff: '', gen: {}, ev: '' };
   $('imHalls').value = gen.halls || ''; $('imUsed').value = gen.used || ''; $('imCap').value = gen.cap || ''; $('imGenNotes').value = gen.notes || '';
   imStaffSet(d.staff);
   $('imStaffSec').open = false;
@@ -827,7 +850,7 @@ function imFill(r, edit) {
   if (dev) dev.value = d.devices || '';
   $('imOther').value = d.other || '';
   $('imSupName').value = r.supName || myName();
-  if (!edit) loadDirs().then(() => { if (!idEdit && $('imCenter').value) imCenterChanged(); });
+  if (!edit) Promise.all([loadDirs(), stfLoad()]).then(() => { if (!idEdit && $('imCenter').value) imCenterChanged(); });
 }
 function imCollect(trim) {
   const v = id => trim ? $(id).value.trim() : $(id).value;

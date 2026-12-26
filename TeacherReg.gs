@@ -153,7 +153,7 @@ function actRoute_(r) {
 /* شغّليها مرة واحدة لمنح إذن إرسال البريد */
 function trgAuthorize() { trgSheet_(); Logger.log('المتبقي من رسائل اليوم: ' + MailApp.getRemainingDailyQuota()); }
 
-// لمديرة المركز: المشرفات اللاتي اخترن مركزها (عدا الإشراف الإداري)
+// لمديرة المركز: المشرفات اللاتي اخترن مركزها (ومنهن الإدارية)
 function centerSups_(acc) {
   const x = mycSplit_(acc.name), seen = {}, out = [];
   if (!ss_().getSheetByName(MYC_SHEET_)) return out;
@@ -161,9 +161,8 @@ function centerSups_(acc) {
     const u = String(r[3]).trim().toLowerCase();
     if (!u || seen[u] || !tpMatch1_({ name: String(r[0]).trim(), period: String(r[1]).trim() }, x.name, x.period)) return;
     const p = profileOf_(u);
-    if (p.unit === IDARI_UNIT) return;
     seen[u] = 1;
-    out.push({ name: p.name, title: p.unit === SGH_UNIT ? 'مشرفة تحفيظ الصغار' : 'المشرفة التعليمية' });
+    out.push({ name: p.name, title: p.unit === IDARI_UNIT ? 'المشرفة الإدارية' : p.unit === SGH_UNIT ? 'مشرفة تحفيظ الصغار' : 'المشرفة التعليمية' });
   });
   return out;
 }

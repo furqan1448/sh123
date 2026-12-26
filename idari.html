@@ -101,6 +101,7 @@
       <button class="tile" onclick="idOpenList('program')"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15.5" rx="2"/><path d="M8 3v4M16 3v4"/><path d="M4 10h16"/><path d="M8.5 14.5l2 2 4-4"/></svg><b>برنامج مشرفة مقيمة</b></button>
       <button class="tile" onclick="idOpenList('suggest')"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6"/><path d="M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V16h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg><b>الاقتراحات والصعوبات</b></button>
       <button class="tile" onclick="idOpenList('monthly')"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="17" rx="2"/><path d="M8 2.5v3M16 2.5v3"/><path d="M4 9h16"/><path d="M7.5 13h2M7.5 16.5h2"/><path d="M12 13l1.2 1.2 2.6-2.6"/><path d="M12 16.5l1.2 1.2 2.6-2.6"/></svg><b>المتابعة الإدارية الشهرية</b></button>
+      <button class="tile" onclick="stfOpen()"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3.5 19c.7-3 2.8-4.8 5.5-4.8s4.8 1.8 5.5 4.8"/><path d="M15 6h5.5"/><path d="M15 9.5h5.5"/><path d="M16.5 13h4"/></svg><b>بيانات الموظفات</b></button>
       <button class="tile" onclick="idOpenList('mgreval')"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="7.5" r="3.5"/><path d="M5.5 20c.6-3.6 3.3-6 6.5-6s5.9 2.4 6.5 6"/><path d="M16.5 3.5l1 2 2.2.3-1.6 1.5.4 2.2-2-1-2 1"/></svg><b>استمارة تقييم المديرة</b></button>
       <button class="tile" onclick="idOpenList('halls')"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 20.5h17"/><path d="M5 20.5V8l7-4.5L19 8v12.5"/><path d="M9 20.5v-4h6v4"/><path d="M8.5 10.5h2M13.5 10.5h2M8.5 13.5h2M13.5 13.5h2"/></svg><b>حصر القاعات في المراكز</b></button>
       <button class="tile" onclick="hsiOpen()" style="position:relative"><span class="hsi-badge hidden" id="hsiBadge">0</span><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 20.5h17"/><path d="M5 20.5V8l7-4.5L19 8v12.5"/><path d="M9.5 20.5v-4.5h5v4.5"/><path d="M9 10.5h6"/></svg><b>الوارد من المراكز</b></button>
@@ -293,6 +294,32 @@
     </div>
   </div>
 
+  <!-- بيانات الموظفات: تُحفظ لكل مركز وتظهر تلقائياً في الاستمارة الشهرية -->
+  <div id="stfView" class="hidden">
+    <button class="back" onclick="stfBack()">← رجوع</button>
+    <div class="card">
+      <h2>بيانات الموظفات</h2>
+      <p class="rp-hint">اختاري المركز واكتبي أسماء منسوباته ثم اضغطي حفظ، وتظهر تلقائياً في استمارة المتابعة الإدارية الشهرية.</p>
+      <label for="sfCenter">اسم المركز</label><select id="sfCenter" onchange="stfCenterChanged()"></select>
+      <label>الفترة <span style="font-weight:400;color:var(--muted);font-size:13px">(تُختار إن كان للمركز فترتان بأسماء مختلفة)</span></label>
+      <div class="chips" id="sfPeriod"><label class="chip"><input type="checkbox" value="صباحي"><span>صباحي</span></label><label class="chip"><input type="checkbox" value="مسائي"><span>مسائي</span></label></div>
+      <div class="id-hint" id="sfStatus"></div>
+    </div>
+    <div class="card hidden" id="sfBody">
+      <label for="sfGuard" style="margin-top:0">الحارس</label><input id="sfGuard" autocomplete="off">
+      <label>الهيئة الإدارية <span style="font-weight:400;color:var(--muted);font-size:13px">(المسمى ثم الاسم)</span></label>
+      <div id="sfAdm"></div>
+      <button type="button" class="btn light" onclick="imAddRow('sfAdm', true)">＋ إضافة إدارية</button>
+      <label>العاملات</label>
+      <div id="sfWork"></div>
+      <button type="button" class="btn light" onclick="imAddRow('sfWork')">＋ إضافة عاملة</button>
+      <label>الهيئة التعليمية (المعلمات)</label>
+      <div id="sfTch"></div>
+      <button type="button" class="btn light" onclick="imAddRow('sfTch')">＋ إضافة معلمة</button>
+      <button class="btn block" style="margin-top:16px" onclick="stfSave(this)">حفظ</button>
+    </div>
+  </div>
+
   <!-- استمارة المتابعة الإدارية الشهرية -->
   <div id="idMonthlyForm" class="hidden">
     <button class="back" onclick="idBack()">← رجوع</button>
@@ -328,7 +355,7 @@
     <details class="card ev-sec" id="imStaffSec">
       <summary><span>أسماء منسوبات المركز</span><span class="ev-prog" id="imStaffCnt"></span></summary>
       <div style="padding:4px 14px 14px">
-        <p class="rp-hint" id="imStaffHint" style="margin-top:6px">تُنسخ الأسماء تلقائياً من آخر استمارة لهذا المركز، ويمكن تعديلها.</p>
+        <p class="rp-hint" id="imStaffHint" style="margin-top:6px">تظهر الأسماء تلقائياً من «بيانات الموظفات» بعد اختيار المركز.</p>
         <label for="imGuard">الحارس</label><input id="imGuard" autocomplete="off">
         <label>الهيئة الإدارية <span style="font-weight:400;color:var(--muted);font-size:13px">(المسمى ثم الاسم)</span></label>
         <div id="imAdm"></div>
@@ -479,6 +506,7 @@
 <script src="minutes.js"></script>
 <script src="attach.js"></script>
 <script src="my-centers.js"></script>
+<script src="idari-staff.js"></script>
 <script src="idari.js"></script>
 <script src="hasr.js"></script>
 <script src="idari-hasr.js"></script>

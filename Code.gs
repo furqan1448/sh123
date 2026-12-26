@@ -305,6 +305,8 @@ function route_(r) {
     case 'saveMySig': return withLock_(() => { sigPut_('u:' + norm_(r.username).toLowerCase(), r.data); return { ok: true }; });
     case 'deleteMySig': return withLock_(() => { sigDel_('u:' + norm_(r.username).toLowerCase()); return { ok: true }; });
     case 'getDirectors': return getDirectors_(r);
+    case 'getStaff': return { ok: true, data: staffGet_(r) };
+    case 'saveStaff': return withLock_(() => staffSave_(r));
     case 'getIdari': return { ok: true, data: getIdariFor_(r.username) };
     case 'saveIdari': return withLock_(() => saveIdari_(r));
     case 'deleteIdari': return withLock_(() => deleteIdari_(r));
@@ -3013,4 +3015,53 @@ function myCentersSave_(r) {
   if (last > 1) sh.getRange(2, 1, last - 1, MYC_HEAD_.length).clearContent();
   if (rows.length) sh.getRange(2, 1, rows.length, MYC_HEAD_.length).setNumberFormat('@').setValues(rows);
   return { ok: true, data: list };
+}
+
+/* ============ «بيانات الموظفات» (الإشراف الإداري) ============
+   ورقة «بيانات الموظفات» تُنشأ تلقائياً: صف لكل مركز وفترة، وتشترك فيها مشرفات الإشراف الإداري. */
+const STAFF_SHEET_ = 'بيانات الموظفات';
+const STAFF_HEAD_ = ['اسم المركز', 'الفترة', 'البيانات', 'آخر تحديث', 'اسم المستخدم'];
+function staffUser_(r) {
+  const me = profileOf_(r.username);
+  if (me.unit !== IDARI_UNIT) throw new Error('بيانات الموظفات خاصة بـ' + IDARI_UNIT);
+  return me;
+}
+function staffGet_(r) {
+  staffUser_(r);
+  const sh = ss_().getSheetByName(STAFF_SHEET_);
+  if (!sh || sh.getLastRow() < 2) return [];
+  return sh.getRange(2, 1, sh.getLastRow() - 1, STAFF_HEAD_.length).getDisplayValues().filter(x => x[0]).map(x => {
+    let staff = {};
+    try { staff = JSON.parse(x[2] || '{}'); } catch (e) {}
+    return { center: x[0], period: x[1], staff: staff };
+  });
+}
+function staffSave_(r) {
+  const me = staffUser_(r);
+  const s = v => String(v == null ? '' : v).trim().slice(0, 200);
+  const list = v => (Array.isArray(v) ? v : []).slice(0, 60);
+  const center = s(r.center), period = s(r.period);
+  if (!center) throw new Error('اختاري اسم المركز');
+  let lists = getLists_(false);
+  if (lists.centers.indexOf(center) < 0) lists = getLists_(true);
+  if (lists.centers.indexOf(center) < 0) throw new Error('اسم المركز غير موجود في القائمة');
+  const d = r.staff || {};
+  const staff = { guard: s(d.guard), adm: list(d.adm).map(x => ({ t: s(x && x.t), n: s(x && x.n) })).filter(x => x.n),
+    work: list(d.work).map(s).filter(Boolean), tch: list(d.tch).map(s).filter(Boolean) };
+  const ss = ss_();
+  let sh = ss.getSheetByName(STAFF_SHEET_);
+  if (!sh) {
+    sh = ss.insertSheet(STAFF_SHEET_);
+    sh.getRange(1, 1, 1, STAFF_HEAD_.length).setValues([STAFF_HEAD_]);
+    styleHeader_(sh, STAFF_HEAD_.length);
+    sh.setFrozenRows(1); sh.setRightToLeft(true);
+    sh.setColumnWidth(1, 300); sh.setColumnWidth(3, 480);
+  }
+  const last = sh.getLastRow();
+  const keys = last > 1 ? sh.getRange(2, 1, last - 1, 2).getDisplayValues() : [];
+  let row = last + 1;
+  keys.forEach((k, i) => { if (k[0] === center && k[1] === period) row = i + 2; });
+  const at = Utilities.formatDate(new Date(), 'Asia/Riyadh', 'yyyy-MM-dd HH:mm');
+  sh.getRange(row, 1, 1, STAFF_HEAD_.length).setNumberFormat('@').setValues([[center, period, JSON.stringify(staff), at, me.username]]);
+  return { ok: true, data: { center: center, period: period, staff: staff } };
 }
