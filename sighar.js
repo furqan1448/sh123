@@ -20,7 +20,7 @@ function show(id) {
 function wrongUnit(p) {
   if (!p || p.unit === SG_UNIT) return false;
   toast('هذا الحساب من ' + (p.unit || 'وحدة أخرى') + '، جارِ التحويل لصفحتها');
-  setTimeout(() => { location.href = p.unit === ID_UNIT ? 'idari.html' : 'mushrifat.html'; }, 1200);
+  setTimeout(() => { location.href = p.unit === ID_UNIT ? 'idari.html' : p.unit === 'وحدة شؤون الموظفات' ? 'affairs.html' : 'mushrifat.html'; }, 1200);
   return true;
 }
 async function doLogin() {
