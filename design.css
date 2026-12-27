@@ -141,3 +141,9 @@ a.svc:hover{border-color:#c9a24b;transform:translateX(-2px)}
   .lower{grid-template-columns:1fr}
   .units{grid-template-columns:repeat(2,1fr)}
 }
+/* ===== ضبط المحتوى الحقيقي: بانر بلا أرقام وهمية وأزرار كروابط ===== */
+.top{height:auto;min-height:70px}
+.hero{grid-template-columns:1fr}
+.hero-txt{max-width:760px}
+a.btn-gold,a.btn-ghost{text-decoration:none;display:inline-flex;align-items:center;gap:8px;transition:transform .15s,box-shadow .15s,background .15s}
+a.btn-gold:hover,a.btn-ghost:hover{transform:translateY(-2px)}
