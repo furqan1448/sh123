@@ -1,5 +1,5 @@
 // عرض الرؤية والعد التنازلي في الصفحة الرئيسية
-var SITE_DEFAULT = [['عودة موظفات مكاتب الإشراف','2027-01-17'],['عودة الكادر التعليمي للمراكز','2027-01-18'],['بداية إجازة شهر رمضان','2027-02-03'],['العودة بعد إجازة رمضان','2027-03-14'],['بداية إجازة عيد الأضحى','2027-04-29'],['العودة بعد إجازة الأضحى','2027-05-23'],['بداية إجازة الموظفات','2027-06-24']].map(function (e) { return { n: e[0], d: e[1] }; });
+var SITE_DEFAULT = [['إجازة الفصل الدراسي الأول','2026-12-31'],['عودة موظفات مكاتب الإشراف','2027-01-17'],['عودة الكادر الإداري للمراكز','2027-01-17'],['عودة الكادر التعليمي للمراكز','2027-01-18'],['بداية إجازة شهر رمضان','2027-02-03'],['العودة بعد إجازة رمضان','2027-03-14'],['بداية إجازة عيد الأضحى','2027-04-29'],['العودة بعد إجازة الأضحى','2027-05-23'],['بداية إجازة الموظفات','2027-06-24']].map(function (e) { return { n: e[0], d: e[1] }; });
 (function () {
   var box = document.getElementById('cal'); if (!box) return;
   var data = { events: SITE_DEFAULT };
@@ -18,7 +18,7 @@ var SITE_DEFAULT = [['عودة موظفات مكاتب الإشراف','2027-01-
     var file = /^https:\/\//.test(data.file || '') ? '<a class="file" href="' + esc(data.file) + '" target="_blank" rel="noopener">عرض الجدول الزمني</a>' : '';
     box.innerHTML = '<div class="count"><div>المتبقي على</div><h2>' + (next ? next.n : 'لا توجد مواعيد قادمة') + '</h2>' + (next ? '<p>' + fmt(next.t, 'islamic-umalqura') + ' الموافق ' + fmt(next.t, 'gregory') + '</p>' : '') + '<div class="nums">' +
       [[Math.floor(left / 864e5), 'يوم'], [Math.floor(left / 36e5) % 24, 'ساعة'], [Math.floor(left / 6e4) % 60, 'دقيقة'], [Math.floor(left / 1e3) % 60, 'ثانية']].map(function (x) { return '<div><b>' + num(x[0]) + '</b><span>' + x[1] + '</span></div>'; }).join('') +
-      '</div>' + file + '</div><div class="list"><b>مواعيد قادمة</b>' + up.slice(0, 7).map(function (e) {
+      '</div>' + file + '</div><div class="list"><b>مواعيد قادمة</b>' + up.slice(0, 10).map(function (e) {
         return '<div class="row"><span>' + e.n + '</span><div><em>' + fmt(e.t, 'islamic-umalqura') + '</em><small>' + fmt(e.t, 'gregory') + '</small></div></div>';
       }).join('') + '</div>';
   }
