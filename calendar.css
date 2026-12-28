@@ -19,3 +19,11 @@
 .row:first-of-type{background:#faf3f4;border-radius:10px;padding-inline:10px;font-weight:700}
 .row em{min-width:150px}
 @media(max-width:820px){.nums>div{width:86px}.nums b{font-size:36px}}
+/* الحركة */
+.nums>div{width:92px}
+.row,.row:first-of-type{background:none;font-weight:400;border-radius:10px;padding-inline:10px;transition:background .5s,transform .5s;animation:rowIn .6s ease backwards}
+.row:nth-of-type(2){animation-delay:.12s}.row:nth-of-type(3){animation-delay:.24s}.row:nth-of-type(4){animation-delay:.36s}.row:nth-of-type(5){animation-delay:.48s}.row:nth-of-type(6){animation-delay:.6s}
+#cal:not(:has(.row.lit)) .row:first-of-type,.row.lit{background:#f7ecee;transform:translateX(-6px)}
+@keyframes rowIn{from{opacity:0;transform:translateY(18px)}}
+@media(max-width:820px){.nums{gap:8px}.nums>div{width:70px}.nums b{font-size:30px}}
+@media(prefers-reduced-motion:reduce){.row{animation:none;transition:none}}
