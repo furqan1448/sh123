@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>/* لا تظهر شاشة الدخول لحظةً لمن هي داخلة أصلاً */
-(function(){var d=document.documentElement;try{if(sessionStorage.getItem('furqan_session')&&['mush_pw','ctr_pw','tch_pw','mgr_pw'].some(function(k){return localStorage.getItem(k)}))d.classList.add('has-sess')}catch(e){}setTimeout(function(){d.classList.remove('has-sess')},1500)})();</script>
+(function(){var d=document.documentElement;try{if(sessionStorage.getItem('mush_pw_tarbawi'))d.classList.add('has-sess')}catch(e){}setTimeout(function(){d.classList.remove('has-sess')},1500)})();</script>
 <title>مشرفات وحدة الإشراف التربوي — منظومة مكتب إشراف الداخل</title>
 <link rel="preconnect" href="https://script.google.com">
 <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
@@ -707,6 +707,7 @@ function goIdari(p) {
   const page = p && (p.unit === IDARI_UNIT ? 'idari.html' : p.unit === SGH_UNIT ? 'sighar.html' : p.unit === HR_UNIT ? 'affairs.html' : '');
   if (!page) return false;
   toast('هذا الحساب من ' + p.unit + '، جارِ التحويل لصفحتها');
+  moveSession(page);
   setTimeout(() => { location.href = page; }, 1200);
   return true;
 }
@@ -737,8 +738,8 @@ async function doLogin() {
   if (!un) return toast('أدخلي اسم المستخدم', false);
   if (!pw) return toast('أدخلي كلمة المرور', false);
   const btn = document.getElementById('loginBtn');
-  localStorage.setItem(USER_KEY, un);
-  localStorage.setItem(PW_KEY, pw);
+  sessionStorage.setItem(USER_KEY, un);
+  sessionStorage.setItem(PW_KEY, pw);
   setBtnBusy(btn, true, 'جارِ التحقق...');
   try {
     const out = await api('getLists');   // نفس الطلب يتحقق من الدخول ويجلب القوائم (طلب واحد بدل اثنين)
@@ -748,16 +749,16 @@ async function doLogin() {
     show('homeView');
     evLoadList(true, true);   // تحميل مسبق للاستمارات والمسودات بالخلفية لتفتح فوراً
   } catch (e) {
-    localStorage.removeItem(PW_KEY);
-    localStorage.removeItem(USER_KEY);
+    sessionStorage.removeItem(PW_KEY);
+    sessionStorage.removeItem(USER_KEY);
     toast(e.message, false);
   } finally { setBtnBusy(btn, false); }
 }
 ['un','pw'].forEach(id => document.getElementById(id).addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); }));
 
 function logout() {
-  localStorage.removeItem(PW_KEY);
-  localStorage.removeItem(USER_KEY);
+  sessionStorage.removeItem(PW_KEY);
+  sessionStorage.removeItem(USER_KEY);
   localStorage.removeItem(NAME_KEY);
   try { sessionStorage.removeItem('mush_view'); } catch (e) {}
   cacheClear(); clearMySigLocal(); sigRefreshAll();

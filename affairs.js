@@ -13,15 +13,14 @@ async function hrEnter() {
 async function hrLogin(btn) {
   const u = el('un').value, p = el('pw').value.trim();
   if (!u || !p) return toast('اختاري الاسم واكتبي كلمة المرور', false);
-  localStorage.setItem(USER_KEY, u); localStorage.setItem(PW_KEY, p);
+  sessionStorage.setItem(USER_KEY, u); sessionStorage.setItem(PW_KEY, p);
   setBtnBusy(btn, true, 'جارِ التحقق...');
   try { await hrEnter(); }
-  catch (e) { localStorage.removeItem(USER_KEY); localStorage.removeItem(PW_KEY); toast(e.message, false); }
+  catch (e) { sessionStorage.removeItem(USER_KEY); sessionStorage.removeItem(PW_KEY); toast(e.message, false); }
   finally { setBtnBusy(btn, false); }
 }
 function hrLogout() {
-  localStorage.removeItem(USER_KEY); localStorage.removeItem(PW_KEY);
-  try { sessionStorage.clear(); } catch (e) {}
+  sessionStorage.removeItem(USER_KEY); sessionStorage.removeItem(PW_KEY);
   cacheClear(); el('pw').value = ''; hrShow('loginView');
 }
 function hrTeachers() {

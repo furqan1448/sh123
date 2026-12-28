@@ -131,7 +131,7 @@ function meRender() {
 const meById = id => MEL.find(x => x.id === id);
 
 /* ---------- النموذج ---------- */
-const meDraftKey = () => 'ctr_me_draft_' + (localStorage.getItem(C_NAME) || '');
+const meDraftKey = () => 'ctr_me_draft_' + (sessionStorage.getItem(C_NAME) || '');
 let meDraftT = 0, meDraftOff = false;
 function meCollect() {
   const f = {};
@@ -146,7 +146,7 @@ function meApply(r) {
   selSet('mePeriod', (r && r.period) || ''); $('meDate').value = (r && r.date) || new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Riyadh' });
   ['visitNo', 'kind', 'years', 'qq', 'present', 'cnt', 'cat', 'day', 'lesson'].forEach(k => selSet('meF_' + k, f[k] || ''));
   MGE_ITEMS.forEach((_, i) => { const x = (d.items || [])[i] || {}; document.querySelector('[data-me="' + i + '"]').value = x.s || ''; document.querySelector('[data-men="' + i + '"]').value = x.n || ''; });
-  $('meMgrName').value = (r && r.mgrName) || (function () { try { return localStorage.getItem('ctr_me_mgr') || ''; } catch (e) { return ''; } })();
+  $('meMgrName').value = (r && r.mgrName) || (function () { try { return localStorage.getItem('ctr_me_mgr_' + (sessionStorage.getItem(C_NAME) || '')) || ''; } catch (e) { return ''; } })();
   if (!f.day) meDayFill();
   meCalc();
   meDraftOff = false;
@@ -222,7 +222,7 @@ async function meSave(btn) {
   try {
     const out = await cApi('c_me_save', Object.assign({ id: meEdit ? meEdit.id : '', signature: sig }, r));
     if (sig && sig !== 'keep') meSigs[out.id] = sig;
-    try { localStorage.removeItem(meDraftKey()); localStorage.setItem('ctr_me_mgr', r.mgrName); } catch (e) {}
+    try { localStorage.removeItem(meDraftKey()); localStorage.setItem('ctr_me_mgr_' + (sessionStorage.getItem(C_NAME) || ''), r.mgrName); } catch (e) {}
     toast('تم حفظ الاستمارة');
     meEdit = null;
     meOpenList();

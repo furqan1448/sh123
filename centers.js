@@ -3,6 +3,7 @@
    مع تنبيه بعدد ما لم يُطّلع عليه، فتطّلع المديرة وتضغط «تم الاطلاع» أو توقّع من حساب المركز. */
 const $ = id => document.getElementById(id);
 const C_NAME = 'ctr_name', C_PW = 'ctr_pw', C_CACHE = 'ctr_reports', C_SIGNER = 'ctr_signer';
+const signerKey = () => C_SIGNER + '_' + (sessionStorage.getItem(C_NAME) || '');
 let CREP = [], CIN = [], cCur = null, cSigsCur = {}, CME = null, inCur = null, inFile = null;
 
 function cShow(id) {
@@ -14,7 +15,7 @@ function cShow(id) {
 
 // طلب بدخول المركز (اسم المركز + كلمة المرور) مع إعادة محاولة تلقائية
 async function cApi(action, data) {
-  const body = JSON.stringify(Object.assign({ action, center: localStorage.getItem(C_NAME) || '', cpass: localStorage.getItem(C_PW) || '' }, data || {}));
+  const body = JSON.stringify(Object.assign({ action, center: sessionStorage.getItem(C_NAME) || '', cpass: sessionStorage.getItem(C_PW) || '' }, data || {}));
   for (let i = 0; i < 3; i++) {
     const ctrl = new AbortController(), t = setTimeout(() => ctrl.abort(), 25000);
     try {
@@ -35,7 +36,7 @@ idSigFetch = items => cApi('c_sigs', { id: String(items[0].id).split('|')[0] }).
 async function cLoadNames() {
   const sel = $('cName');
   const fill = L => {
-    const cur = sel.value || localStorage.getItem(C_NAME) || '';
+    const cur = sel.value || sessionStorage.getItem(C_NAME) || '';
     sel.innerHTML = '<option value="">اختاري اسم المركز</option>' + L.map(c => '<option value="' + esc(c.name) + '">' + esc(c.display || c.name) + '</option>').join('');
     if (cur) sel.value = cur;
   };
@@ -50,20 +51,20 @@ async function cLogin() {
   const nm = $('cName').value, pw = $('cPw').value.trim();
   if (!nm) return toast('اختاري اسم المركز', false);
   if (!pw) return toast('أدخلي كلمة المرور', false);
-  localStorage.setItem(C_NAME, nm); localStorage.setItem(C_PW, pw);
+  sessionStorage.setItem(C_NAME, nm); sessionStorage.setItem(C_PW, pw);
   const btn = $('cLoginBtn');
   setBtnBusy(btn, true, 'جارِ التحقق...');
   try {
     cApply(await cApi('c_login'));
     cShow('homeView');
   } catch (e) {
-    localStorage.removeItem(C_PW);
+    sessionStorage.removeItem(C_PW);
     toast(e.message, false);
   } finally { setBtnBusy(btn, false); }
 }
 $('cPw').addEventListener('keydown', e => { if (e.key === 'Enter') cLogin(); });
 function cLogout() {
-  [C_PW, C_CACHE].forEach(k => localStorage.removeItem(k));
+  [C_PW, C_CACHE].forEach(k => sessionStorage.removeItem(k));
   CREP = []; CIN = []; $('cPw').value = '';
   cShow('loginView');
 }
@@ -74,7 +75,7 @@ function cApply(out) {
   CREP = out.data || [];
   CIN = out.inbox || [];
   CME = out.center || CME;
-  try { localStorage.setItem(C_CACHE, JSON.stringify({ me: CME, data: CREP, inbox: CIN })); } catch (e) {}
+  try { sessionStorage.setItem(C_CACHE, JSON.stringify({ me: CME, data: CREP, inbox: CIN })); } catch (e) {}
   $('cHello').textContent = 'مرحباً بكم — ' + (CME ? (CME.display || CME.name) : '');
   cRender();
 }
@@ -140,7 +141,7 @@ async function cOpen(id) {
   $('cDoc').innerHTML = '<p class="empty">جارِ التحميل...</p>';
   $('cSignCard').classList.toggle('hidden', !!r.signed);
   $('cAgree').checked = false; cSig.reset();
-  $('cSigner').value = localStorage.getItem(C_SIGNER) || r.mgrName || '';
+  $('cSigner').value = localStorage.getItem(signerKey()) || r.mgrName || '';
   $('cBar').innerHTML = dxBar('cVPdf', 'cVXls');
   $('cVPdf').onclick = e => idPdf(r, e.currentTarget, cSigsCur);
   $('cVXls').onclick = e => idXlsx(r, e.currentTarget, cSigsCur);
@@ -159,7 +160,7 @@ async function cSign(btn) {
   setBtnBusy(btn, true, 'جارِ التوقيع...');
   try {
     const out = await cApi('c_sign', { id: cCur.id, signature: sig, signer });
-    try { localStorage.setItem(C_SIGNER, signer); } catch (e) {}
+    try { localStorage.setItem(signerKey(), signer); } catch (e) {}
     toast('تم اعتماد التقرير وتوقيعه، شكراً لكم');
     cCur.signed = true; cCur.mgrName = signer;
     cCur.data = Object.assign({}, cCur.data, { mgrAt: out.at, sigs: Object.assign({}, cCur.data.sigs, { mgr: '1' }) });
@@ -237,7 +238,7 @@ async function inOpen(id) {
     $('inEmpBox').classList.toggle('hidden', !(sign && x.src === 'stf')); inEmp.reset();
     $('inBtn').textContent = sign ? 'اعتماد وتوقيع' : 'تم الاطلاع';
     $('inAgree').checked = false; inSig.reset();
-    $('inSigner').value = localStorage.getItem(C_SIGNER) || '';
+    $('inSigner').value = localStorage.getItem(signerKey()) || '';
   }
   cShow('inView');
   try {
@@ -304,7 +305,7 @@ async function inDone(btn) {
   try {
     const emp = sign && inCur.src === 'stf' ? inEmp.get() : '';
     const out = await cApi('c_done', { id: inCur.id, signature: sig, signer, empSig: emp || '' });
-    try { localStorage.setItem(C_SIGNER, signer); } catch (e) {}
+    try { localStorage.setItem(signerKey(), signer); } catch (e) {}
     Object.assign(inCur, { status: sign ? 'sign' : 'ack', doneAt: out.at, signer });
     toast(sign ? 'تم التوقيع، شكراً لكم' : 'تم تأكيد الاطلاع، شكراً لكم');
     $('inAct').classList.add('hidden');
@@ -316,8 +317,8 @@ async function inDone(btn) {
 /* ---------- استعادة الجلسة ---------- */
 (function init() {
   cLoadNames();
-  if (!localStorage.getItem(C_NAME) || !localStorage.getItem(C_PW)) return;
-  try { const c = JSON.parse(localStorage.getItem(C_CACHE) || 'null'); if (c) { CME = c.me; cApply({ center: c.me, data: c.data, inbox: c.inbox }); } } catch (e) {}
+  if (!sessionStorage.getItem(C_NAME) || !sessionStorage.getItem(C_PW)) return;
+  try { const c = JSON.parse(sessionStorage.getItem(C_CACHE) || 'null'); if (c) { CME = c.me; cApply({ center: c.me, data: c.data, inbox: c.inbox }); } } catch (e) {}
   cShow('homeView');
   cLoad();
 })();

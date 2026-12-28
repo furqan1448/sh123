@@ -120,7 +120,7 @@ const trgChange = btn => trgRun(btn, async () => {
   const o = await trgPost({ action: 'a_change', phone: TRG_A.phone, password: TRG_A.password, newPassword: trgEl('trgPw').value, email: trgEl('trgMail').value });
   TRG_A.password = o.password; toast('تم تغيير كلمة المرور'); trgPassView();
 });
-function trgEnter() { localStorage.setItem('tch_phone', TRG_A.phone); localStorage.setItem('tch_pw', TRG_A.password); location.reload(); }
+function trgEnter() { sessionStorage.setItem('tch_phone', TRG_A.phone); sessionStorage.setItem('tch_pw', TRG_A.password); location.reload(); }
 function trgForgot() { trgBox('نسيت كلمة المرور', trgIn('trgFp', 'رقم الجوال', 'inputmode="tel" dir="ltr"') + trgBtn('إرسال على الإيميل', 'trgSend(this)')); }
 const trgSend = btn => trgRun(btn, async () => {
   await trgPost({ action: 'a_forgot', phone: trgEl('trgFp').value });

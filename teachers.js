@@ -15,7 +15,7 @@ function tShow(id) {
 
 // طلب بدخول المعلمة (رقم الجوال + كلمة المرور) مع إعادة محاولة تلقائية
 async function tApi(action, data) {
-  const body = JSON.stringify(Object.assign({ action, phone: localStorage.getItem(T_PHONE) || '', password: localStorage.getItem(T_PW) || '' }, data || {}));
+  const body = JSON.stringify(Object.assign({ action, phone: sessionStorage.getItem(T_PHONE) || '', password: sessionStorage.getItem(T_PW) || '' }, data || {}));
   for (let i = 0; i < 3; i++) {
     const ctrl = new AbortController(), t = setTimeout(() => ctrl.abort(), 25000);
     try {
@@ -48,7 +48,7 @@ async function tLogin() {
   const ph = $('tPhone').value.trim(), pw = $('tPw').value.trim();
   if (!ph) return toast('أدخلي رقم الجوال', false);
   if (!pw) return toast('أدخلي كلمة المرور', false);
-  localStorage.setItem(T_PHONE, ph); localStorage.setItem(T_PW, pw);
+  sessionStorage.setItem(T_PHONE, ph); sessionStorage.setItem(T_PW, pw);
   const btn = $('tLoginBtn');
   setBtnBusy(btn, true, 'جارِ التحقق...');
   try {
@@ -56,14 +56,14 @@ async function tLogin() {
     tApply(out);
     tShow('homeView');
   } catch (e) {
-    localStorage.removeItem(T_PHONE); localStorage.removeItem(T_PW);
+    sessionStorage.removeItem(T_PHONE); sessionStorage.removeItem(T_PW);
     toast(e.message, false);
   } finally { setBtnBusy(btn, false); }
 }
 ['tPhone', 'tPw'].forEach(id => $(id).addEventListener('keydown', e => { if (e.key === 'Enter') tLogin(); }));
 
 function tLogout() {
-  [T_PHONE, T_PW, T_CACHE].forEach(k => localStorage.removeItem(k));
+  [T_PHONE, T_PW, T_CACHE].forEach(k => sessionStorage.removeItem(k));
   TREP = []; TIN = []; $('tPhone').value = ''; $('tPw').value = ''; $('tHintBox').textContent = '';
   tShow('loginView');
 }
@@ -75,7 +75,7 @@ function tApply(out) {
   TMIN = out.minutes || [];
   TFILES = out.files || [];
   TIN = out.inbox || [];
-  try { localStorage.setItem(T_CACHE, JSON.stringify({ name: out.teacher.name, me: out.teacher, data: TREP, minutes: TMIN, files: TFILES, inbox: TIN })); } catch (e) {}
+  try { sessionStorage.setItem(T_CACHE, JSON.stringify({ name: out.teacher.name, me: out.teacher, data: TREP, minutes: TMIN, files: TFILES, inbox: TIN })); } catch (e) {}
   tMinRender(); tFilesRender();
   $('tHello').textContent = out.teacher.name ? 'مرحباً ' + out.teacher.name : 'مرحباً بكِ';
   if (typeof tAcctRender === 'function') tAcctRender(out.teacher);
@@ -395,9 +395,9 @@ async function inDone(btn) {
 
 /* ---------- استعادة الجلسة ---------- */
 (function init() {
-  if (!localStorage.getItem(T_PHONE) || !localStorage.getItem(T_PW)) return;
+  if (!sessionStorage.getItem(T_PHONE) || !sessionStorage.getItem(T_PW)) return;
   try {
-    const c = JSON.parse(localStorage.getItem(T_CACHE) || 'null');
+    const c = JSON.parse(sessionStorage.getItem(T_CACHE) || 'null');
     if (c) { TREP = c.data || []; TIN = c.inbox || []; TME = c.me || null; TMIN = c.minutes || []; TFILES = c.files || []; $('tHello').textContent = c.name ? 'مرحباً ' + c.name : 'مرحباً بكِ'; $('tpNewBadge').classList.toggle('hidden', !!(c.me && c.me.prof)); tRender(); tMinRender(); tFilesRender(); }
   } catch (e) {}
   tShow('homeView');

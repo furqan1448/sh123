@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>/* لا تظهر شاشة الدخول لحظةً لمن هي داخلة أصلاً */
-(function(){var d=document.documentElement;try{if(sessionStorage.getItem('furqan_session')&&['mush_pw','ctr_pw','tch_pw','mgr_pw'].some(function(k){return localStorage.getItem(k)}))d.classList.add('has-sess')}catch(e){}setTimeout(function(){d.classList.remove('has-sess')},1500)})();</script>
+(function(){var d=document.documentElement;try{if(sessionStorage.getItem('tch_pw'))d.classList.add('has-sess')}catch(e){}setTimeout(function(){d.classList.remove('has-sess')},1500)})();</script>
 <title>المعلمات — منظومة مكتب إشراف الداخل</title>
 <link rel="preconnect" href="https://script.google.com">
 <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
@@ -266,13 +266,13 @@ async function tSuSubmit() {
   setBtnBusy(btn, true, 'جارِ إنشاء الحساب...');
   try {
     await suPost({ action: 't_signup', phone, code, name: $('suName').value.trim() });
-    localStorage.setItem(T_PHONE, phone); localStorage.setItem(T_PW, code);
+    sessionStorage.setItem(T_PHONE, phone); sessionStorage.setItem(T_PW, code);
     const out = await tApi('t_login');
     tApply(out);
     tShow('homeView');
     toast('تم إنشاء حسابكِ، سجّلي بياناتكِ ليبدأ التحقق');
   } catch (e) {
-    localStorage.removeItem(T_PHONE); localStorage.removeItem(T_PW);
+    sessionStorage.removeItem(T_PHONE); sessionStorage.removeItem(T_PW);
     toast(e.message, false);
   } finally { setBtnBusy(btn, false); }
 }

@@ -36,7 +36,7 @@ function show(id) {
 
 // طلب مستقل بدخول مديرة الوحدة (الاسم + كلمة المرور من ورقة «مديرات الوحدات»)
 async function mgApi(action, data) {
-  const body = JSON.stringify(Object.assign({ action: action || 'getManage', username: localStorage.getItem(MG_USER) || '', password: localStorage.getItem(MG_PW) || '' }, data || {}));
+  const body = JSON.stringify(Object.assign({ action: action || 'getManage', username: sessionStorage.getItem(MG_USER) || '', password: sessionStorage.getItem(MG_PW) || '' }, data || {}));
   for (let i = 0; i < 3; i++) {
     const ctrl = new AbortController(), t = setTimeout(() => ctrl.abort(), 25000);
     try {
@@ -59,20 +59,20 @@ async function doLogin() {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(un)) return toast('أدخلي بريدًا إلكترونيًا صحيحًا', false);
   if (!pw) return toast('أدخلي كلمة المرور', false);
   const btn = $('loginBtn');
-  localStorage.setItem(MG_USER, un); localStorage.setItem(MG_PW, pw);
+  sessionStorage.setItem(MG_USER, un); sessionStorage.setItem(MG_PW, pw);
   setBtnBusy(btn, true, 'جارِ التحقق...');
   try {
     MG = await mgApi(); mgPrep();
     show('manageView'); mgFillUnits(); mgRender();
   } catch (e) {
-    localStorage.removeItem(MG_USER); localStorage.removeItem(MG_PW);
+    sessionStorage.removeItem(MG_USER); sessionStorage.removeItem(MG_PW);
     toast(e.message, false);
   } finally { setBtnBusy(btn, false); }
 }
 ['un', 'pw'].forEach(id => $(id).addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); }));
 
 function logout() {
-  localStorage.removeItem(MG_USER); localStorage.removeItem(MG_PW);
+  sessionStorage.removeItem(MG_USER); sessionStorage.removeItem(MG_PW);
   MG = null; $('un').value = ''; $('pw').value = '';
   show('loginView');
 }
@@ -91,7 +91,7 @@ async function mgLoad() {
 }
 
 (function init() {
-  if (localStorage.getItem(MG_USER) && localStorage.getItem(MG_PW)) { show('manageView'); mgLoad(); }
+  if (sessionStorage.getItem(MG_USER) && sessionStorage.getItem(MG_PW)) { show('manageView'); mgLoad(); }
 })();
 
 // تجهيز الاستمارات: نفس مصفوفة evRows التي تعتمد عليها دوال العرض والتصدير الجاهزة (evals.js / export.js)

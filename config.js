@@ -2,24 +2,34 @@
 // الصقي هنا رابط الـ Web App بعد النشر (ينتهي بـ /exec)
 const API_URL = "https://script.google.com/macros/s/AKfycbxPwbkKBSNYE9dMlNDSp-nM5zhiXZ3QQgAuHZ1OU47OodvwTUKjrKKFsqeEvxgx8Fq76A/exec";
 
-const PW_KEY = 'mush_pw';
-const USER_KEY = 'mush_user';
-// ===== تسجيل الخروج تلقائياً عند إغلاق الصفحة (في كل صفحات المنظومة) =====
-// كلمة المرور تبقى أثناء التنقل بين صفحات المنظومة وتحديثها، وعند إغلاق الصفحة ثم فتحها من جديد يُطلب الدخول مرة أخرى
-(function () {
-  const PW_KEYS = ['mush_pw', 'ctr_pw', 'tch_pw', 'mgr_pw'];   // المشرفات، إدارة المراكز، المعلمات، إدارة الوحدات
-  try {
-    if (!sessionStorage.getItem('furqan_session')) {
-      PW_KEYS.forEach(k => localStorage.removeItem(k));
-      sessionStorage.setItem('furqan_session', '1');
-    }
-  } catch (e) {}
-})();
-const getPw = () => localStorage.getItem(PW_KEY) || '';
-const getUser = () => localStorage.getItem(USER_KEY) || '';
+// ===== فصل جلسة كل وحدة =====
+// كل وحدة لها دخول مستقل محفوظ في هذا التبويب فقط (sessionStorage):
+// الدخول في وحدة لا ينتقل إلى غيرها، وفتح وحدة في تبويب آخر لا يغيّر الحساب في الأول،
+// وعند إغلاق الصفحة يُطلب الدخول من جديد.
+const UNIT_SCOPES = { mushrifat: 'tarbawi', sighar: 'sighar', idari: 'idari', affairs: 'affairs' };
+const scopeOfPage = page => UNIT_SCOPES[String(page || '').split('/').pop().replace(/\.html$/, '')] || '';
+const UNIT_SCOPE = scopeOfPage(location.pathname);
+const PW_KEY = 'mush_pw' + (UNIT_SCOPE ? '_' + UNIT_SCOPE : '');
+const USER_KEY = 'mush_user' + (UNIT_SCOPE ? '_' + UNIT_SCOPE : '');
+// مسح بيانات الدخول والكاش التي خزّنتها النسخة السابقة
+try {
+  ['mush_pw', 'mush_user', 'ctr_pw', 'tch_pw', 'mgr_pw', 'ctr_reports', 'tch_reports'].forEach(k => localStorage.removeItem(k));
+  Object.keys(localStorage).filter(k => k.indexOf('mush_c_') === 0).forEach(k => localStorage.removeItem(k));
+} catch (e) {}
+// حساب دخل من صفحة وحدة غير وحدته: ننقل دخوله إلى صفحة وحدته فقط
+function moveSession(page) {
+  const s = scopeOfPage(page);
+  if (!s || s === UNIT_SCOPE) return;
+  sessionStorage.setItem('mush_user_' + s, getUser());
+  sessionStorage.setItem('mush_pw_' + s, getPw());
+  sessionStorage.removeItem(USER_KEY);
+  sessionStorage.removeItem(PW_KEY);
+}
+const getPw = () => sessionStorage.getItem(PW_KEY) || '';
+const getUser = () => sessionStorage.getItem(USER_KEY) || '';
 
 // ===== كاش محلي: نعرض آخر بيانات محفوظة فوراً ثم نحدّثها من الخادم بالخلفية =====
-const CACHE_PFX = 'mush_c_';
+const CACHE_PFX = 'mush_c2_' + (UNIT_SCOPE || 'all') + '_';
 function cacheGet(k) {
   try { const o = JSON.parse(localStorage.getItem(CACHE_PFX + getUser() + '_' + k)); return o ? o.d : null; } catch (e) { return null; }
 }

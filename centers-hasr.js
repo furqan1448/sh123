@@ -1,7 +1,7 @@
 /* ===== «حصر الغياب والتأخير والاستئذان» في صفحة «إدارة المراكز» =====
    يعبّئه المركز لكل فصل دراسي، وتوقّع المديرة، ويُرسل لمشرفة الإشراف الإداري المختارة. الشكل والطباعة في hasr.js */
 let HSL = [], hsEdit = null, HS_SUPS = null;
-const HS_DRAFT = () => 'ctr_hasr_draft_' + (localStorage.getItem(C_NAME) || '');
+const HS_DRAFT = () => 'ctr_hasr_draft_' + (sessionStorage.getItem(C_NAME) || '');
 const hsSig = makeSigWidget('hsSigW', {});
 (function () {
   const opt = n => '<option value="' + n + '">' + idDigits(n) + '</option>';
@@ -124,7 +124,7 @@ function hsFill(r) {
   r = r || {};
   const d = r.data || {};
   $('hsEditNote').classList.toggle('hidden', !hsEdit);
-  const nm = (CME && CME.name) || localStorage.getItem(C_NAME) || '';
+  const nm = (CME && CME.name) || sessionStorage.getItem(C_NAME) || '';
   $('hsPeriod').value = r.period || (/مسائ/.test(nm) ? 'مسائية' : /صباح/.test(nm) ? 'صباحية' : '');
   $('hsSem').value = r.sem || '';
   const h = idHParts(new Date()) || {};
@@ -132,7 +132,7 @@ function hsFill(r) {
   [0, 1, 2].forEach(k => { $('hsM' + k).value = (d.months || [])[k] || ''; });
   $('hsEmps').innerHTML = '';
   (d.rows && d.rows.length ? d.rows : [{}]).forEach(x => hsAddEmp(x, true));
-  $('hsMgr').value = r.mgrName || localStorage.getItem(C_SIGNER) || '';
+  $('hsMgr').value = r.mgrName || localStorage.getItem(signerKey()) || '';
   $('hsHD').value = d.hd || h.d || 1; $('hsHM').value = d.hm || h.m || 1; $('hsHY').value = d.hy || h.y || '';
   hsSig.reset();
   if (hsEdit && d.sig) hsSig.keepOld('الإبقاء على التوقيع السابق');
@@ -168,7 +168,7 @@ async function hsSave(btn) {
   setBtnBusy(btn, true, 'جارِ الإرسال...');
   try {
     const out = await cApi('c_hasr_save', req);
-    try { localStorage.setItem(C_SIGNER, req.mgrName); if (!hsEdit) localStorage.removeItem(HS_DRAFT()); } catch (e) {}
+    try { localStorage.setItem(signerKey(), req.mgrName); if (!hsEdit) localStorage.removeItem(HS_DRAFT()); } catch (e) {}
     if (sig !== 'keep') hsSigCache[out.id] = sig;
     toast('تم الإرسال للمشرفة ' + (out.supName || ''));
     hsEdit = null;

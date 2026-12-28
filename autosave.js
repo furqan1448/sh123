@@ -7,7 +7,8 @@ const AD = (function () {
   const forms = {};      // viewId → { key(), collect(), apply(draft), label }
   const PFX = 'ad_';
   const user = () => { try { return (typeof getUser === 'function' && getUser()) || ''; } catch (e) { return ''; } };
-  const k = (viewId, id) => PFX + user() + '_' + viewId + '_' + (id || 'new');
+  const unitTag = viewId => (viewId === 'mnForm' && typeof UNIT_SCOPE === 'string' && UNIT_SCOPE && UNIT_SCOPE !== 'tarbawi') ? UNIT_SCOPE + '.' : '';
+  const k = (viewId, id) => PFX + user() + '_' + viewId + '_' + unitTag(viewId) + (id || 'new');
   const read = key => { try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { return null; } };
   const write = (key, v) => { try { localStorage.setItem(key, JSON.stringify(v)); } catch (e) {} };
   let timer = 0, paused = false;

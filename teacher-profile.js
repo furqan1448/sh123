@@ -169,7 +169,7 @@ function tpMoreSet(v) {
   (Array.isArray(v) ? v : String(v || '').split('؛').map(x => x.trim()).filter(Boolean).map(tpItem)).forEach(x => tpMoreAdd(x.center, x.period, x.cat));
 }
 /* ---------- مسودة النموذج: كل ما تكتبه المعلمة يُحفظ في جهازها حتى تحفظ البيانات ---------- */
-const tpDraftKey = () => 'tp_draft_' + (localStorage.getItem('tch_phone') || '');
+const tpDraftKey = () => 'tp_draft_' + (sessionStorage.getItem('tch_phone') || '');
 let tpDraftT = 0, tpDraftOff = false;
 function tpCollect() {
   const data = {};
@@ -272,7 +272,7 @@ function tpCard(p) {
 document.head.insertAdjacentHTML('beforeend', '<style>.tp-row{flex-wrap:wrap}.tp-st{background:#e7f4ec;color:#1f7a4d;border-radius:20px;padding:2px 12px;font-size:12px;font-weight:700}.tp-st.off{background:#fbf0d9;color:#8a5a00}.tp-del{color:#b3261e}.tp-dlg{border:0;border-radius:16px;padding:20px;width:min(440px,92vw);margin:auto;direction:rtl}.tp-dlg::backdrop{background:rgba(0,0,0,.45)}.tp-dlg label{display:block;font-size:13px;font-weight:700;margin:8px 0 3px}.tp-dlg input,.tp-dlg select{width:100%;padding:8px;border:1px solid #ddd;border-radius:8px;font:inherit}.tp-acts{display:flex;gap:8px;margin-top:16px}.tp-acts .btn{flex:1}</style>');
 async function tpReload() {
   const out = await api('tchProfiles'); TP_LIST = out.data || [];
-  try { sessionStorage.setItem('tp_list_' + (TP_CTX.who || ''), JSON.stringify(TP_LIST)); } catch (e) {}
+  try { sessionStorage.setItem('tp_list_' + UNIT_SCOPE + '_' + (TP_CTX.who || ''), JSON.stringify(TP_LIST)); } catch (e) {}
   tpRenderList();
 }
 // نافذة التعديل: نفس خانات تسجيل المعلمة كاملة (رقم الجوال للعرض فقط لأنه مرتبط بدخولها)
@@ -442,7 +442,7 @@ async function tpLoadView(boxId, load, ctx) {
   tpShell(boxId);
   document.getElementById('tpQ').value = '';
   tpDocClose();
-  const ck = 'tp_list_' + (TP_CTX.who || '');
+  const ck = 'tp_list_' + UNIT_SCOPE + '_' + (TP_CTX.who || '');
   try { const c = JSON.parse(sessionStorage.getItem(ck) || 'null'); if (c) { TP_LIST = c; tpRenderList(); } } catch (e) {}
   try {
     const out = await load();

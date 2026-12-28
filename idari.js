@@ -22,7 +22,9 @@ function show(id) {
 function wrongUnit(p) {
   if (!p || p.unit === ID_UNIT) return false;
   toast('هذا الحساب من ' + (p.unit || 'وحدة أخرى') + '، جارِ التحويل لصفحتها');
-  setTimeout(() => { location.href = p.unit === 'وحدة تحفيظ الصغار' ? 'sighar.html' : p.unit === 'وحدة شؤون الموظفات' ? 'affairs.html' : 'mushrifat.html'; }, 1200);
+  const page = p.unit === 'وحدة تحفيظ الصغار' ? 'sighar.html' : p.unit === 'وحدة شؤون الموظفات' ? 'affairs.html' : 'mushrifat.html';
+  moveSession(page);
+  setTimeout(() => { location.href = page; }, 1200);
   return true;
 }
 async function doLogin() {
@@ -30,8 +32,8 @@ async function doLogin() {
   if (!un) return toast('أدخلي اسم المستخدم', false);
   if (!pw) return toast('أدخلي كلمة المرور', false);
   const btn = $('loginBtn');
-  localStorage.setItem(USER_KEY, un);
-  localStorage.setItem(PW_KEY, pw);
+  sessionStorage.setItem(USER_KEY, un);
+  sessionStorage.setItem(PW_KEY, pw);
   setBtnBusy(btn, true, 'جارِ التحقق...');
   try {
     const out = await api('getLists');
@@ -42,14 +44,15 @@ async function doLogin() {
     loadIdari(true);
     loadDirs();
   } catch (e) {
-    localStorage.removeItem(PW_KEY); localStorage.removeItem(USER_KEY);
+    sessionStorage.removeItem(PW_KEY); sessionStorage.removeItem(USER_KEY);
     toast(e.message, false);
   } finally { setBtnBusy(btn, false); }
 }
 ['un', 'pw'].forEach(id => $(id).addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); }));
 
 function logout() {
-  [PW_KEY, USER_KEY, VIEW_KEY, NAME_KEY].forEach(k => localStorage.removeItem(k));
+  [PW_KEY, USER_KEY].forEach(k => sessionStorage.removeItem(k));
+  [VIEW_KEY, NAME_KEY].forEach(k => localStorage.removeItem(k));
   try { sessionStorage.removeItem(VIEW_KEY); } catch (e) {}
   cacheClear(); clearMySigLocal(); sigRefreshAll();
   VISITS = []; IDR = []; STF = [];
