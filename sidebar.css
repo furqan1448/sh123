@@ -1,0 +1,20 @@
+.hsd{display:none}
+@media screen and (min-width:821px){
+  .hsd{display:block;position:fixed;top:0;bottom:0;right:0;width:240px;background:#54121f;color:#fff;padding:22px 14px;overflow-y:auto;text-align:center;z-index:5}
+  .hsd .logo{height:80px;background:#fff;border-radius:12px;padding:8px}
+  .hsd nav{margin-top:20px;text-align:right}
+  .hsd a{display:flex;gap:12px;align-items:center;padding:11px 12px;border-radius:8px;color:#fff;text-decoration:none}
+  .hsd a:hover,.hsd a[aria-current]{background:#8c2d40}
+  .hsd a:focus-visible{outline:2px solid #c9a24b}
+  .hsd svg{width:21px;height:21px;flex:none}
+  body.hsd-on{padding-right:240px}
+  body.hsd-on .topbar{padding-inline:28px}
+}
+@media screen{
+  body.hsd-on .grp-t{max-width:900px;font-size:16px;color:#6b1b2b}
+  body.hsd-on .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;max-width:900px;background:none;border:0}
+  body.hsd-on .grid>.tile{grid-column:auto;min-height:100px;padding:16px;background:#fff;border:1px solid var(--line);border-right:6px solid var(--primary);border-radius:12px}
+  body.hsd-on .grid>.tile:hover{border-color:var(--gold);border-right-color:var(--primary)}
+  body.hsd-on .grid>.tile .ico{width:52px;height:52px;padding:11px}
+  .tile small{display:block;font-size:13px;font-weight:400;color:var(--muted)}
+}

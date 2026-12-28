@@ -44,6 +44,7 @@
   .c-banner{background:#fffbf2;border:1.5px solid var(--gold);border-radius:14px;padding:12px 14px;margin-bottom:14px;font-weight:700;color:var(--primary);cursor:pointer}
 </style>
 <style>h1,h2,h3{font-family:'Amiri',serif}</style>
+<link rel="stylesheet" href="sidebar.css">
 </head>
 <body>
 <div class="topbar">
@@ -222,5 +223,6 @@
 <script src="teacher-profile.js"></script>
 <script src="mgr-eval.js"></script>
 <script>function tpOpenCenter() { cShow('tpView'); tpLoadView('tpBox', () => cApi('c_teachers'), { title: 'بيانات معلمات المركز', who: (CME && CME.display) || localStorage.getItem(C_NAME) || '', whoLabel: 'المركز: ' }); }</script>
+<script src="sidebar.js"></script>
 </body>
 </html>
