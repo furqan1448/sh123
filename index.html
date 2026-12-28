@@ -13,8 +13,9 @@
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
 <style>h1,h2,h3{font-family:'Amiri',serif}</style>
 <link rel="stylesheet" href="sidebar.css">
+<link rel="stylesheet" href="calendar.css">
 </head>
-<body>
+<body class="home">
 
 <div class="topbar">
   <img class="logo" src="furqan-logo.png" alt="شعار جمعية فرقان">
@@ -22,6 +23,8 @@
   <p>جمعية فرقان لتحفيظ القرآن الكريم</p>
 </div>
 <div class="wrap">
+<div class="vision">رؤيتنا<b>إتقان القرآن الكريم وتعظيم أثره</b></div>
+<div id="cal"></div>
 <h2 class="grp-t">وحدات الإشراف</h2>
 <div class="grid">
 <a class="tile" href="mushrifat.html"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6c-2-1.6-5-2-9-1v14c4-1 7-.6 9 1 2-1.6 5-2 9-1V5c-4-1-7-.6-9 1zM12 6v14"/></svg><b>الإشراف التربوي<small>متابعة المشرفات والتقييمات</small></b></a>
@@ -35,7 +38,7 @@
 <a class="tile" href="centers.html"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18M5 21V8l7-4 7 4v13M9 21v-5h6v5"/></svg><b>إدارة المراكز<small>المراكز وحلقاتها</small></b></a>
 <a class="tile" href="units.html"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg><b>إدارة الوحدات<small>الوحدات وصلاحياتها</small></b></a>
 </div>
-<h2 class="grp-t">خدمات</h2>
+<h2 class="grp-t svc">خدمات</h2>
 <div class="grid">
 <a class="tile" href="https://furqan1448.github.io/adawat/" target="_blank" rel="noopener"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 6a4 4 0 0 0 5 5L11 19.5a2.1 2.1 0 0 1-3-3L16.5 8a4 4 0 0 0-2-2z"/></svg><b>الأدوات الإلكترونية</b></a>
 </div>
@@ -44,6 +47,7 @@
 <script src="config.js"></script>
 <script>try { fetch(API_URL).catch(function () {}); } catch (e) {}   // إيقاظ الخادم مبكرًا ليكون الدخول أسرع
 function soon() { toast('هذه الوحدة قيد الإعداد وستتوفر قريباً'); }</script>
+<script src="calendar.js"></script>
 <script src="sidebar.js"></script>
 </body>
 </html>

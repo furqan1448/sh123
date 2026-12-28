@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>إدارة الموقع — منظومة مكتب إشراف الداخل</title>
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="sidebar.css">
+<style>#f input{width:100%;margin:6px 0;padding:10px;border:1px solid var(--line);border-radius:8px;font:inherit}.ev{display:flex;gap:8px;align-items:center}.btn{margin-top:8px}</style>
+</head>
+<body>
+<div class="topbar"><img class="logo" src="furqan-logo.png" alt=""><h1>إدارة الموقع</h1><p>الجدول الزمني ومواعيد العداد</p></div>
+<div class="wrap"><div class="card" id="f">
+<p>الدخول بحساب مديرة الوحدة</p>
+<input id="u" placeholder="البريد الإلكتروني أو الاسم"><input id="p" type="password" placeholder="كلمة المرور">
+<h2>ملف الجدول الزمني (PDF أو صورة)</h2><input id="file" type="file" accept=".pdf,image/png,image/jpeg">
+<h2>مواعيد العداد</h2><div id="list"></div>
+<button class="btn" id="add" type="button">إضافة موعد</button> <button class="btn" id="save" type="button">حفظ</button>
+<p id="msg" role="status"></p>
+</div></div>
+<script src="config.js"></script><script src="calendar.js"></script>
+<script>
+var $ = function (i) { return document.getElementById(i); };
+function row(e) {
+  var d = document.createElement('div'); d.className = 'ev';
+  d.innerHTML = '<input placeholder="اسم الموعد"><input type="date"><button type="button" class="btn">حذف</button>';
+  d.children[0].value = e.n || ''; d.children[1].value = e.d || '';
+  d.children[2].onclick = function () { d.remove(); };
+  $('list').appendChild(d);
+}
+function call(body) {
+  return fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) }).then(function (r) { return r.json(); });
+}
+$('save').disabled = true;
+call({ action: 'siteGet' }).then(function (o) {
+  if (!o.ok) throw 0;
+  ((o.data && o.data.events) || SITE_DEFAULT).forEach(row); $('save').disabled = false;
+}).catch(function () { $('msg').textContent = 'تعذّر تحميل المواعيد. تأكدي من نشر ملفات الخادم الجديدة ثم حدّثي الصفحة.'; });
+$('add').onclick = function () { row({}); };
+$('save').onclick = function () {
+  var events = [].map.call($('list').children, function (d) { return { n: d.children[0].value.trim(), d: d.children[1].value }; }).filter(function (e) { return e.n && e.d; });
+  var f = $('file').files[0];
+  if (f && f.size > 5e6) { $('msg').textContent = 'حجم الملف أكبر من ٥ ميجابايت'; return; }
+  var read = !f ? Promise.resolve() : new Promise(function (ok, no) { var r = new FileReader(); r.onload = function () { ok({ type: f.type, data: r.result.split(',')[1] }); }; r.onerror = no; r.readAsDataURL(f); });
+  $('save').disabled = true; $('msg').textContent = 'جارٍ الحفظ…';
+  read.then(function (file) { return call({ action: 'siteSave', username: $('u').value, password: $('p').value, events: events, file: file }); })
+    .then(function (o) { $('msg').textContent = o.ok ? 'تم الحفظ' : o.error; if (o.ok) $('file').value = ''; })
+    .catch(function () { $('msg').textContent = 'تعذّر الحفظ، حاولي مرة أخرى'; })
+    .then(function () { $('save').disabled = false; });
+};
+</script>
+<script src="sidebar.js"></script>
+</body>
+</html>

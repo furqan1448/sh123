@@ -9,6 +9,7 @@
     ['teachers.html', 'المعلمات', '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.5 4-6.5 8-6.5s7 2 8 6.5"/>'],
     ['centers.html', 'إدارة المراكز', '<path d="M3 21h18M5 21V8l7-4 7 4v13M9 21v-5h6v5"/>'],
     ['units.html', 'إدارة الوحدات', '<path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/>']
+    , ['admin.html', 'إدارة الموقع', '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>']
   ];
   var here = location.pathname.split('/').pop() || 'index.html';
   var side = document.createElement('aside');
@@ -16,7 +17,7 @@
   side.innerHTML = '<img class="logo" src="furqan-logo.png" alt="شعار جمعية فرقان"><nav>' + P.map(function (p) {
     var cur = p[0] === here || p[0] === here + '.html';
     return '<a href="' + p[0] + '"' + (cur ? ' aria-current="page"' : '') + '><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p[2] + '</svg>' + p[1] + '</a>';
-  }).join('') + '</nav>';
+  }).join('') + '<a href="https://furqan1448.github.io/adawat/" target="_blank" rel="noopener">الأدوات الإلكترونية</a></nav>';
   document.body.insertBefore(side, document.body.firstChild);
   document.body.classList.add('hsd-on');
 })();

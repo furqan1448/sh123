@@ -164,7 +164,11 @@ function doPost(e) {
   let out;
   try {
     const req = JSON.parse(e.postData.contents);
-    if (req.action === 'listNames') {   // قائمة الأسماء لشاشة الدخول (أسماء فقط، بلا كلمات مرور)
+    if (req.action === 'siteGet') {
+      out = { ok: true, data: siteRead_() };
+    } else if (req.action === 'siteSave') {
+      out = mgrAuth_(req.username, req.password) ? withLock_(() => siteSave_(req)) : { ok: false, error: 'البريد الإلكتروني أو كلمة المرور غير صحيحة' };
+    } else if (req.action === 'listNames') {   // قائمة الأسماء لشاشة الدخول (أسماء فقط، بلا كلمات مرور)
       out = { ok: true, data: listNames_(req.kind, req.unit, req.exclude) };
     } else if (req.action === 'survey') {   // استبانة ملاحظات التجربة (survey.html) — رابط عام بدون تسجيل دخول
       out = withLock_(() => surveySave_(req));
