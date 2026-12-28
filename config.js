@@ -1,6 +1,6 @@
 // ===== الإعدادات =====
 // الصقي هنا رابط الـ Web App بعد النشر (ينتهي بـ /exec)
-const API_URL = "https://script.google.com/macros/s/AKfycbyXE4ZVHmrWBTrQzJO9v4U5TO_xl02fJ42Nl2LhLewUWQbt5dVT8nMQmH8HkYVEdgpF/exec";
+const API_URL = "https://script.google.com/macros/s/AKfycbxPwbkKBSNYE9dMlNDSp-nM5zhiXZ3QQgAuHZ1OU47OodvwTUKjrKKFsqeEvxgx8Fq76A/exec";
 
 const PW_KEY = 'mush_pw';
 const USER_KEY = 'mush_user';
